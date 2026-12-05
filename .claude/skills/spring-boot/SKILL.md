@@ -1,6 +1,6 @@
 ---
 name: spring-boot
-description: Spring Boot 4.x development - REST APIs, JPA, Security, Testing, and Cloud-native patterns. Use for building enterprise Java applications with Spring Boot.
+description: BACKEND ONLY - Spring Boot 4.x development (Java; not Kotlin Multiplatform clients or web SPA) - REST APIs, JPA, Security, Testing, and Cloud-native patterns. Use for building enterprise Java applications with Spring Boot.
 metadata:
   version: "2.0.0"
   domain: backend
@@ -199,7 +199,7 @@ Load detailed patterns based on context:
 | Topic | Reference | When to Load |
 |-------|-----------|-------------|
 | Web/REST | `references/web.md` | Controllers, paged lists, validation, PUT and `version`, Problem Details (RFC 9457) with `errors[]` |
-| API built for a UI | `references/ui-contract.md` | Only when a UI or generated client consumes the OpenAPI contract (see `conventions`): `/api`, springdoc 3 contract export, error codes, filters, relations, Keycloak, "Connect a UI", deployment with the UI |
+| API built for a UI | `references/ui-contract.md` | Only when a UI or generated client consumes the OpenAPI contract (see `spring-conventions`): `/api`, springdoc 3 contract export, error codes, filters, relations, Keycloak, "Connect a UI", deployment with the UI |
 | Data Access | `references/data.md` | JPA, repositories, transactions, queries, Flyway migrations |
 | Security | `references/security.md` | Spring Security 7, OAuth2, JWT, auth |
 | Cloud/Config | `references/cloud.md` | Config server, discovery, retry/concurrency limit, virtual threads, HTTP interfaces, GraalVM native, OTLP tracing |
@@ -219,7 +219,7 @@ Load detailed patterns based on context:
 - Flyway migrations + `ddl-auto: validate` when persisting to a relational database (skip Flyway otherwise)
 - Errors as Problem Details; list endpoints return `PagedModel`
 - Permit `/actuator/health/**` so the liveness and readiness probes work behind security
-- **Only when the API is built for a UI** (see `conventions`, "REST API Built for a UI"): follow `references/ui-contract.md`
+- **Only when the API is built for a UI** (see `spring-conventions`, "REST API Built for a UI"): follow `references/ui-contract.md`
 
 ### MUST NOT DO
 - Field injection (`@Autowired` on fields)

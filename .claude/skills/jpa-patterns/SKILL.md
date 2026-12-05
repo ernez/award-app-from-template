@@ -1,6 +1,6 @@
 ---
 name: jpa-patterns
-description: JPA/Hibernate patterns and common pitfalls (N+1, lazy loading, transactions, queries). Use when user has JPA performance issues, LazyInitializationException, or asks about entity relationships and fetching strategies.
+description: BACKEND ONLY - JPA/Hibernate patterns and common pitfalls (N+1, lazy loading, transactions, queries). Use when user has JPA performance issues, LazyInitializationException, or asks about entity relationships and fetching strategies.
 ---
 
 # JPA Patterns Skill
@@ -28,7 +28,7 @@ Best practices and common pitfalls for JPA/Hibernate in Spring applications.
 | Lost updates | Concurrent modifications | Optimistic locking (@Version), version from the client compared explicitly |
 | Entity lost from `HashSet` after persist | `equals`/`hashCode` on generated id | Natural key, or id-based with constant `hashCode` |
 | Stale entities after bulk update | Old values read in same transaction | `@Modifying(clearAutomatically = true)` |
-| Schema drift | Entities and DB out of sync across environments | Flyway migrations + `ddl-auto: validate` (see `conventions`) |
+| Schema drift | Entities and DB out of sync across environments | Flyway migrations + `ddl-auto: validate` (see `spring-conventions`) |
 | 500 after a successful update of a relation | `LazyInitializationException` on an uninitialized proxy | `@Transactional` write, map the response inside it |
 
 ---

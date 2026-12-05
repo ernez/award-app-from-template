@@ -31,7 +31,7 @@ catch (IOException e) {
 - Manual `close()` instead of try-with-resources (skipped when the read throws)
 
 ## Transactions
-- Multi-step writes without `@Transactional`; missing `readOnly = true` on reads (rule: `conventions`, Code Quality Standards)
+- Multi-step writes without `@Transactional`; missing `readOnly = true` on reads (rule: `spring-conventions`, Code Quality Standards)
 - Self-invocation: `@Transactional` or `@Async` called via `this` (bypasses the proxy)
 
 ## Lost updates and lazy loading

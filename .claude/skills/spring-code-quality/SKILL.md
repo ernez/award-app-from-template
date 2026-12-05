@@ -1,13 +1,13 @@
 ---
-name: code-quality
-description: Review checklist for Java / Spring Boot code - correctness, security, performance, Spring signals, REST semantics, and code smells; project rules are referenced from conventions, not repeated. Use when user says "review code", "check this PR", "refactor", "check API", or before merging changes.
+name: spring-code-quality
+description: BACKEND ONLY - review checklist for Java / Spring Boot code (not Kotlin or TypeScript; see kmp-code-quality and web-code-quality) - correctness, security, performance, Spring signals, REST semantics, and code smells; project rules are referenced from conventions, not repeated. Use when user says "review code", "check this PR", "refactor", "check API", or before merging changes.
 ---
 
 # Code Quality Review Skill
 
-Knowledge for reviewing Java / Spring Boot changes: **what to flag** and how to recognize it. The review process, scope, and report format belong to the `code-reviewer` agent; project rules belong to the `conventions` skill.
+Knowledge for reviewing Java / Spring Boot changes: **what to flag** and how to recognize it. The review process, scope, and report format belong to the `spring-code-reviewer` agent; project rules belong to the `spring-conventions` skill.
 
-**No duplication:** this skill holds only what no other skill states (generic Java quality, smells, REST semantics, detection signals). Project rules live in `conventions`, `spring-boot`, and `jpa-patterns`; the references here point to them and never restate them, so a rule change is made in one place.
+**No duplication:** this skill holds only what no other skill states (generic Java quality, smells, REST semantics, detection signals). Project rules live in `spring-conventions`, `spring-boot`, and `jpa-patterns`; the references here point to them and never restate them, so a rule change is made in one place.
 
 ## When to Use
 - "review this code" / "code review" / "check this PR"
@@ -21,11 +21,11 @@ Read only the references that match the changed files.
 
 | If the change contains | Read |
 |------------------------|------|
-| Any Java code | `references/correctness.md`, `references/spring-conventions.md` (signals; rules in `conventions`) |
+| Any Java code | `references/correctness.md`, `references/spring-conventions.md` (signals; rules in `spring-conventions`) |
 | Controllers, DTOs, OpenAPI, error handling | `references/api-contract.md` |
 | Input handling, auth, config, secrets, actuator | `references/security.md` |
 | Repositories, queries, entity loops | `references/performance.md` |
-| Entities, `*.sql` migrations, `spring.jpa.*`, Flyway | `conventions` → Relational Database Schema (Flyway); `spring-boot` → `references/data.md` |
+| Entities, `*.sql` migrations, `spring.jpa.*`, Flyway | `spring-conventions` → Relational Database Schema (Flyway); `spring-boot` → `references/data.md` |
 | Any non-trivial logic | `references/smells.md` |
 | `deploy/**`, `skaffold.yaml`, `docker-compose.yml`, Kubernetes manifests | `spring-boot` → `references/cloud.md` (overlays, probes, Compose healthchecks); `references/security.md` (secrets) |
 
@@ -33,10 +33,10 @@ Related skills, loaded only when the diff needs them:
 
 | Topic | Skill |
 |-------|-------|
-| Project rules (No Lombok, RestClient, Flyway, Problem Details) | `conventions` |
+| Project rules (No Lombok, RestClient, Flyway, Problem Details) | `spring-conventions` |
 | Lazy loading, fetching, optimistic locking | `jpa-patterns` |
-| Test quality, `RestTestClient`, Testcontainers | `testing-patterns` |
-| Log levels, MDC, structured logging | `logging-patterns` |
+| Test quality, `RestTestClient`, Testcontainers | `spring-testing-patterns` |
+| Log levels, MDC, structured logging | `spring-logging-patterns` |
 | UI contract details | `spring-boot` → `references/ui-contract.md` |
 | Records, sealed types, pattern matching | `java-modern` |
 
@@ -51,7 +51,7 @@ Related skills, loaded only when the diff needs them:
 
 - Formatting, import order, naming style that a formatter or linter enforces
 - Personal taste or rewrites that do not fix a concrete problem
-- Rules the repo contradicts on purpose: when `CLAUDE.md` / `AGENTS.md`, `conventions`, or an existing documented decision overrides a rule here, the repo wins
+- Rules the repo contradicts on purpose: when `CLAUDE.md` / `AGENTS.md`, `spring-conventions`, or an existing documented decision overrides a rule here, the repo wins
 
 ## Quick Reference
 

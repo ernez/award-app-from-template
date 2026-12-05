@@ -423,7 +423,7 @@ management:
       application: ${spring.application.name}
 ```
 
-Status endpoints. Permitting `/actuator/health/**` (with the probes) applies to every app; the rest is **required only when the API is built for a UI** that shows the API status and version (`conventions` skill):
+Status endpoints. Permitting `/actuator/health/**` (with the probes) applies to every app; the rest is **required only when the API is built for a UI** that shows the API status and version (`spring-conventions` skill):
 - `GET /actuator/health` answers `{"status": "UP", "components": {...}}`, and a non-2xx status with `DOWN`/`OUT_OF_SERVICE`. Components without details tell a client or a dashboard what is down without leaking infrastructure.
 - `GET /actuator/info` answers `{"build": {"version": ...}}` once the `spring-boot-maven-plugin` runs the `build-info` goal (see `ui-contract.md`). It is the running version, the same as the OpenAPI `info.version`.
 - `SecurityConfig` permits `/actuator/health/**` (including the `liveness`/`readiness` probes) and `/actuator/info`, before any other rule. Every other Actuator endpoint (`env`, `metrics`, `prometheus`, ...) needs a token or a separate management port.
@@ -458,6 +458,8 @@ public class CustomHealthIndicator implements HealthIndicator {
 ```
 
 ## Kubernetes Deployment
+
+> Applies only when the project's deployment target is Kubernetes or OpenShift (`CLAUDE.md` "Deployment target"). For Railway, Neon, Vercel or any other host see the `deploy-portability` skill. Application settings that every host needs (`server.port=${PORT:8080}`, env-var configuration, health groups, graceful shutdown) stay in `application.yml` and are not Kubernetes-specific.
 
 ### ConfigMap and Secret
 
@@ -954,6 +956,8 @@ services:
 Write a shell healthcheck as `["CMD-SHELL", "<script>"]`, never `["CMD", "bash", "-c", "<script>"]`. Podman splits that array on spaces, runs `bash -c exec`, and reports the service healthy before it has started.
 
 ## Kubernetes and OpenShift with Skaffold and Kustomize Overlays
+
+> Target-specific: use this section only when the deployment target is Kubernetes or OpenShift. Other hosts use the adapters in the `deploy-portability` skill.
 
 One set of manifests deploys to a local cluster, any Kubernetes and OpenShift. Nothing in git names a cluster, host, registry, namespace or secret value: what differs per environment comes from an overlay or a Skaffold flag.
 

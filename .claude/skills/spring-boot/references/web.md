@@ -97,7 +97,7 @@ public record UserUpdateRequest(
 ) {}
 ```
 
-Rules that keep the constraints usable by API clients (the OpenAPI contract carries them as JSON Schema, see `ui-contract.md`). Required when the API is built for a UI (`conventions` skill); recommended otherwise:
+Rules that keep the constraints usable by API clients (the OpenAPI contract carries them as JSON Schema, see `ui-contract.md`). Required when the API is built for a UI (`spring-conventions` skill); recommended otherwise:
 - `@Pattern` must also be a valid JavaScript (ECMA-262) regex: no inline flags (`(?s)`, `(?i)`), possessive quantifiers (`a++`), atomic groups (`(?>…)`), `\A`, `\Z`, `\z` or `\p{javaLowerCase}`.
 - A required text field is `@NotBlank @Size(min = 1, max = N)`: `@Size(max = N)` alone overwrites the `minLength: 1` that `@NotBlank` produces with `0`.
 - A rule Bean Validation cannot express gets a custom constraint, the matching `@Schema` keyword (e.g. `@Schema(multipleOf = 0.5)`) and the same DB `CHECK`.
@@ -135,7 +135,7 @@ When the API is built for a UI, mark every always-present field `requiredMode = 
 
 ## Exception Handling (Problem Details)
 
-Every error is an RFC 9457 Problem Details body (`application/problem+json`). When the API is built for a UI (`conventions` skill), field errors go into an `errors` extension, one entry per field with a stable, documented `code` that clients can translate; `message` is an English fallback only. `field` is left out for errors about the whole record.
+Every error is an RFC 9457 Problem Details body (`application/problem+json`). When the API is built for a UI (`spring-conventions` skill), field errors go into an `errors` extension, one entry per field with a stable, documented `code` that clients can translate; `message` is an English fallback only. `field` is left out for errors about the whole record.
 
 ```json
 {

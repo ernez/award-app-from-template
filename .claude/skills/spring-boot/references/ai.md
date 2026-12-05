@@ -31,7 +31,7 @@ Starters are named `spring-ai-starter-model-<provider>`. Plain `spring-ai-<provi
 
 ## Configuration
 
-Secrets come from the environment, never from the repo (see `conventions`):
+Secrets come from the environment, never from the repo (see `spring-conventions`):
 
 ```yaml
 spring:

@@ -1,6 +1,6 @@
 ---
 name: java-modern
-description: Java 21+ features for Spring Boot - records, sealed classes, pattern matching, virtual threads, text blocks. Use when user asks about modern Java, Java 21 features, or when modernizing existing code.
+description: BACKEND ONLY - Java 21+ features for Spring Boot - records, sealed classes, pattern matching, virtual threads, text blocks. Use when user asks about modern Java, Java 21 features, or when modernizing existing code.
 ---
 
 # Java Modern Skill

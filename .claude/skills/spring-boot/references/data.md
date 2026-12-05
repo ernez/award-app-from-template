@@ -421,7 +421,7 @@ public class UserQueryService {
 
 ## Database Migrations (Flyway)
 
-Use Flyway only when the application persists data to a relational database that Flyway supports (PostgreSQL, MySQL, MariaDB, Oracle, SQL Server, DB2, H2, ...). Skip it entirely - no dependency, no `db/migration`, no `spring.flyway.*` - when the API has no persistence, uses only NoSQL stores (MongoDB, Redis, Cassandra, Elasticsearch), or the project already uses Liquibase. Rules are in the `conventions` skill.
+Use Flyway only when the application persists data to a relational database that Flyway supports (PostgreSQL, MySQL, MariaDB, Oracle, SQL Server, DB2, H2, ...). Skip it entirely - no dependency, no `db/migration`, no `spring.flyway.*` - when the API has no persistence, uses only NoSQL stores (MongoDB, Redis, Cassandra, Elasticsearch), or the project already uses Liquibase. Rules are in the `spring-conventions` skill.
 
 ### Dependencies
 

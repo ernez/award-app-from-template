@@ -1,22 +1,22 @@
 ---
 name: review-triage
-description: How to respond to code review feedback (pull request comments, reviews, inline remarks, bot or code-reviewer findings) without implementing everything blindly - verify each remark against the code, accept, partly accept or reject it with a short reason, then report point by point. Use when asked to address review comments, before changing code in response to a review.
+description: STACK-NEUTRAL - how to respond to code review feedback (pull request comments, reviews, inline remarks, bot or code-reviewer findings) without implementing everything blindly - verify each remark against the code, accept, partly accept or reject it with a short reason, then report point by point. Use when asked to address review comments, before changing code in response to a review.
 ---
 
 # Review Triage Skill
 
-Review remarks are hypotheses, not orders. Before changing code in response to feedback, decide for each remark whether it is right, and say so. This skill holds the decision rules and the reply format; the review itself belongs to the `code-reviewer` agent, project rules to `conventions`.
+Review remarks are hypotheses, not orders. Before changing code in response to feedback, decide for each remark whether it is right, and say so. This skill holds the decision rules and the reply format; the review itself belongs to the stack's reviewer agent (`spring-code-reviewer`, `kmp-code-reviewer`, `web-code-reviewer`, or GSD's `gsd-code-reviewer`), project rules to the stack's conventions skill (`spring-conventions`, `kmp-conventions`, `web-spa-conventions`).
 
 ## When to Use
 - "address the review comments" / "fix the PR feedback"
 - A new comment, review or inline remark on a pull request
-- Findings from `code-reviewer` or from another bot that are about to be implemented
+- Findings from a reviewer agent (including `gsd-code-reviewer` / `REVIEW.md`) or from another bot that are about to be implemented
 
 ## Process
 
 1. **Split** the feedback into separate points. One remark = one decision. Questions are answered, not implemented.
 2. **Verify** each point in the code before judging it: read the cited file and line, and the change (`git diff <base>...HEAD`). Check that the problem exists, that a later commit in the branch has not already fixed it, and that the suggestion does what the reviewer thinks.
-3. **Check the rules.** The repo wins: `AGENTS.md`, `CLAUDE.md`, `conventions` and documented decisions override a generic suggestion.
+3. **Check the rules.** The repo wins: `AGENTS.md`, `CLAUDE.md`, the stack conventions skill and documented decisions override a generic suggestion.
 4. **Decide** with one of the outcomes below.
 5. **Report** in the format below. Implement only what was accepted.
 

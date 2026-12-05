@@ -1,12 +1,12 @@
 # Spring Boot Conventions and Outdated Patterns
 
-The rules are in the `conventions` skill (Mandatory Rules, Code Quality Standards); do not restate them in findings, cite the rule. This file only says what to grep for and lists outdated APIs `conventions` does not name.
+The rules are in the `spring-conventions` skill (Mandatory Rules, Code Quality Standards); do not restate them in findings, cite the rule. This file only says what to grep for and lists outdated APIs `spring-conventions` does not name.
 
 ## Where the rules are
 | Topic | Source |
 |-------|--------|
-| No Lombok, constructor injection, RestClient, RestTestClient, `@ServiceConnection`, Jakarta, records for DTOs | `conventions` → Mandatory Rules |
-| `@RestControllerAdvice`, Problem Details, `PagedModel` (never `Page`/`PageImpl`), `@Version`, `@Valid`, transactions, actuator probes | `conventions` → Code Quality Standards |
+| No Lombok, constructor injection, RestClient, RestTestClient, `@ServiceConnection`, Jakarta, records for DTOs | `spring-conventions` → Mandatory Rules |
+| `@RestControllerAdvice`, Problem Details, `PagedModel` (never `Page`/`PageImpl`), `@Version`, `@Valid`, transactions, actuator probes | `spring-conventions` → Code Quality Standards |
 | Controller → Service → Repository layering | `spring-boot` → Architecture Patterns |
 
 ## Signals
@@ -15,7 +15,7 @@ The rules are in the `conventions` skill (Mandatory Rules, Code Quality Standard
 - `Page` / `PageImpl` returned from a controller; `@EnableSpringDataWebSupport` on the application class (breaks `@WebMvcTest`)
 - Controller using a repository directly, or a service returning an entity to the web layer
 
-## Outdated APIs not named in `conventions`
+## Outdated APIs not named in `spring-conventions`
 | Found | Use instead |
 |-------|-------------|
 | `WebSecurityConfigurerAdapter` | `SecurityFilterChain` bean |

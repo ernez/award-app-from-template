@@ -2,7 +2,9 @@
 
 Rules for an API whose web UI (or other client) is **generated from its OpenAPI contract**, for example a UI made from [crud-ui-blueprint](https://github.com/mmartofel/crud-ui-blueprint). The UI builds its client code, forms, validation, error messages and login from the contract and from the values listed here. The UI never works around the contract, so every rule below is a requirement.
 
-**When it applies** (see the `conventions` skill, "REST API Built for a UI"): the user says the API backs a UI or generated clients; the project's `CLAUDE.md` / `AGENTS.md` names a UI; or the repo has `contract/openapi.json`, `docs/API-CONTRACT.md` or `docs/DEPLOY-CONVENTION.md`. The project's copies of these documents (taken unchanged from the UI template, never edited in the API repo) win over this file: `docs/API-CONTRACT.md` for the contract, `docs/DEPLOY-CONVENTION.md` for the deployment (section 11). A plain API does not load this file.
+**When it applies** (see the `spring-conventions` skill, "REST API Built for a UI"): the user says the API backs a UI or generated clients; the project's `CLAUDE.md` / `AGENTS.md` names a UI; or the repo has `contract/openapi.json`, `docs/API-CONTRACT.md` or `docs/DEPLOY-CONVENTION.md`. The project's copies of these documents (taken unchanged from the UI template, never edited in the API repo) win over this file: `docs/API-CONTRACT.md` for the contract, `docs/DEPLOY-CONVENTION.md` for the deployment (section 11). A plain API does not load this file.
+
+**Monorepo and other clients.** In a monorepo the API is the `backend/` module: `contract/openapi.json` and `deploy/` stay at the repository root, so the contract-export test writes `../contract/openapi.json`: set the system property `contract.file` to it in the Surefire/Failsafe `systemPropertyVariables` (the test reads it with the single-repo default `contract/openapi.json`), and CI checks that path. The contract may have more than one consumer: the web SPA and Kotlin Multiplatform mobile clients. Rules for the non-browser clients (absolute base URL, a separate public OIDC client with custom-scheme redirect, error-code mapping, contract-change flow across clients) live in the `api-contract-sync` skill; nothing in this file may be relaxed for them, and a contract change is not done until every client regenerates from it.
 
 Examples use a resource `Person` (tag `Persons`, path `/api/persons`, realm `person`) and a `Task` with an optional `assignee` (a Person). Replace them with your resources.
 
@@ -118,7 +120,7 @@ void exportOpenApiContract() throws Exception {
     String json = restTestClient.get().uri("/v3/api-docs").exchange()
             .expectStatus().isOk()
             .expectBody(String.class).returnResult().getResponseBody();
-    Path file = Path.of("contract/openapi.json");
+    Path file = Path.of(System.getProperty("contract.file", "contract/openapi.json"));
     Files.createDirectories(file.getParent());
     Files.writeString(file, json + System.lineSeparator());
 
@@ -305,7 +307,7 @@ management:
           include: readinessState,db
 ```
 
-`build-info` fills `/actuator/info` `build.version`, equal to the contract's `info.version`. An integration test asserts both answer without a token, `health` lists `db`, `build.version` equals `info.version`, and `/actuator/env` returns 401 (`testing-patterns`).
+`build-info` fills `/actuator/info` `build.version`, equal to the contract's `info.version`. An integration test asserts both answer without a token, `health` lists `db`, `build.version` equals `info.version`, and `/actuator/env` returns 401 (`spring-testing-patterns`).
 
 ## 9. README "Connect a UI"
 
@@ -341,7 +343,9 @@ Done means:
 5. README updated: changelog, API and error tables, "Connect a UI".
 6. A schema change also updates the demo data seed (`data.md`, Flyway, "Demo Data Seed"), so a fresh deploy still shows records in the UI.
 
-## 11. Deployment (Kubernetes and OpenShift)
+## 11. Deployment (Kubernetes and OpenShift target)
+
+> This section is the Kubernetes/OpenShift adapter. The contract rules that hold on every host (same-origin `/api`, no CORS, environment-only configuration, health endpoints, direct database connection for Flyway) are in the `deploy-portability` skill; for Railway, Vercel or Neon use its references instead of the layout below.
 
 The API and the UI are separate repos, but they deploy as one application. They share one convention, `docs/DEPLOY-CONVENTION.md`. It lives in the UI template, every repo has an identical copy, and a change goes into all copies in the same session. When the project has the file, follow it; this section is its summary. Generic patterns (overlays, probes, PVC, Compose healthchecks) are in `cloud.md`.
 

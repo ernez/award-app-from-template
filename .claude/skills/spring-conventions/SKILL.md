@@ -1,6 +1,6 @@
 ---
-name: conventions
-description: Spring Boot project conventions and mandatory rules. Auto-loads when working with Spring Boot, Java, or Maven projects. Enforces No-Lombok, constructor injection, RestClient, Flyway for relational databases, Problem Details errors, and other standards; adds OpenAPI contract rules when the API is built for a UI.
+name: spring-conventions
+description: BACKEND ONLY - Spring Boot 4.x / Java 21+ project conventions and mandatory rules for Java or Maven code (backend module, pom.xml, *.java); not for Kotlin Multiplatform or web SPA code. Enforces No-Lombok, constructor injection, RestClient, Flyway for relational databases, Problem Details errors, and other standards; adds OpenAPI contract rules when the API is built for a UI.
 metadata:
   version: "1.1.0"
   domain: backend
@@ -12,7 +12,9 @@ metadata:
 
 # Spring Boot Project Conventions
 
-These conventions apply to ALL code generated or reviewed in the project. Follow them strictly.
+These conventions apply to ALL backend (Java / Spring Boot) code generated or reviewed in the project. Follow them strictly. Kotlin Multiplatform client code is governed by `kmp-conventions`, web SPA code by `web-spa-conventions`, and the shared OpenAPI contract by `api-contract-sync`.
+
+**Monorepo layout:** when the repository holds several modules (see the project `CLAUDE.md`), every path in this skill and its references (`src/main/java`, `db/migration`, `pom.xml`, `./mvnw`) is relative to the backend module (default `backend/`). `contract/openapi.json` and `deploy/` live at the repository root, because every client and the deployment share them.
 
 ## Mandatory Rules
 
@@ -26,8 +28,7 @@ These conventions apply to ALL code generated or reviewed in the project. Follow
 - **Boot 4 starters**: `spring-boot-starter-webmvc` (not `-web`), `spring-boot-starter-aspectj` (not `-aop`), test starters `spring-boot-starter-<technology>-test`
 - **Java records** for DTOs: `<Resource>Response`, `<Resource>CreateRequest`, `<Resource>UpdateRequest`; controllers never expose entities
 - **Maven** for dependency management
-- **Group ID**: `pl.piomin.services`
-- **Artifact name** = parent directory name
+- **Group ID** and **artifact name**: the values in the project `CLAUDE.md` section "Project coordinates"; if absent, group ID `pl.piomin.services` and artifact = product name (the repository's root directory name, **not** the `backend/` folder name in a monorepo)
 - **Semantic versioning** from `1.0.0` — PATCH by default, MINOR for a backward-compatible feature, MAJOR for a breaking API change; every OpenAPI contract change bumps the version
 - **Docker Compose** for local dependencies
 - **CI pipeline** — generate CI/CD config; detect existing CI setup (`.github/workflows/`, `.circleci/`, `.gitlab-ci.yml`) and match it, or default to a sensible choice

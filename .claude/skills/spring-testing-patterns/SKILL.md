@@ -1,6 +1,6 @@
 ---
-name: testing-patterns
-description: Testing patterns for Spring Boot - JUnit 5, Mockito, MockMvc, Testcontainers, positive and negative test cases. Use when user asks about testing, writing tests, test coverage, or test failures.
+name: spring-testing-patterns
+description: BACKEND ONLY - testing patterns for Spring Boot / Java (not Kotlin Multiplatform or web tests) - JUnit 5, Mockito, MockMvc, Testcontainers, positive and negative test cases. Use when user asks about testing, writing tests, test coverage, or test failures.
 ---
 
 # Testing Patterns Skill
@@ -337,7 +337,7 @@ class ProductIntegrationTest {
 }
 ```
 
-What the integration tests cover besides CRUD (the last two only when the API is built for a UI, see `conventions`):
+What the integration tests cover besides CRUD (the last two only when the API is built for a UI, see `spring-conventions`):
 - **Relations:** none → A, A → B and A → none for every `@ManyToOne` the API lets a client change, against the real database. A → B is the case that fails with `LazyInitializationException` when the write is not `@Transactional`; a mocked `@WebMvcTest` cannot see it.
 - **Referenced delete:** deleting a record that is still referenced returns 409, and the row is still there.
 - **Stale version:** two updates with the same `version`; the second returns 409.
