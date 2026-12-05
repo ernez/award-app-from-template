@@ -1,0 +1,9 @@
+# IntelliJ IDEA
+/.idea/
+
+/.gitignore
+/award-app.iml
+/awsToolkit.xml
+/misc.xml
+/modules.xml
+/vcs.xml
