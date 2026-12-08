@@ -111,8 +111,53 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| (filled by roadmapper) | | Pending |
+| FND-01 | Phase 1 | Pending |
+| AUTH-01 | Phase 1 | Pending |
+| RCPT-08 | Phase 1 | Pending |
+| AUTH-02 | Phase 2 | Pending |
+| AUTH-03 | Phase 2 | Pending |
+| AUTH-04 | Phase 2 | Pending |
+| LEDG-01 | Phase 2 | Pending |
+| PORT-02 | Phase 2 | Pending |
+| QR-01 | Phase 3 | Pending |
+| QR-02 | Phase 3 | Pending |
+| RCPT-01 | Phase 3 | Pending |
+| RCPT-02 | Phase 3 | Pending |
+| RCPT-03 | Phase 3 | Pending |
+| RCPT-04 | Phase 3 | Pending |
+| RCPT-06 | Phase 3 | Pending |
+| RCPT-07 | Phase 3 | Pending |
+| LEDG-03 | Phase 3 | Pending |
+| LEDG-04 | Phase 3 | Pending |
+| LEDG-05 | Phase 3 | Pending |
+| RCPT-05 | Phase 4 | Pending |
+| FRD-01 | Phase 4 | Pending |
+| FRD-02 | Phase 4 | Pending |
+| FRD-03 | Phase 4 | Pending |
+| FRD-04 | Phase 4 | Pending |
+| FRD-05 | Phase 4 | Pending |
+| DISP-01 | Phase 5 | Pending |
+| DISP-02 | Phase 5 | Pending |
+| DISP-03 | Phase 5 | Pending |
+| LEDG-02 | Phase 5 | Pending |
+| PRIV-02 | Phase 5 | Pending |
+| RDM-01 | Phase 6 | Pending |
+| DISP-04 | Phase 6 | Pending |
+| PORT-01 | Phase 6 | Pending |
+| PRIV-01 | Phase 6 | Pending |
+
+**Coverage:**
+- v1 requirements: 34 total
+- Mapped to phases: 34
+- Unmapped: 0
+
+**Mapping notes:**
+- RCPT-08: samples are collected and the format decided in Phase 1; the parser built from them is checked in Phase 3 (RCPT-02, parser passes against the Phase 1 fixtures).
+- PORT-02: admin user and company management in Phase 2; its system-wide flagged-activity review clause is delivered by FRD-05 in Phase 4.
+- PORT-01: percentage and shopper management land in Phase 2 (LEDG-01, AUTH-04); issued/redeemed analytics and CSV export complete it in Phase 6.
+- LEDG-02 and LEDG-04: credits appear as pending from Phase 3; vesting to available (LEDG-02) arrives in Phase 5.
+- DISP-04: needs spending to exist, so it is verified with redemption in Phase 6.
 
 ---
 *Requirements defined: 2026-12-08*
-*Last updated: 2026-12-08 after initial definition*
+*Last updated: 2026-12-08 after roadmap creation (traceability filled)*
