@@ -42,20 +42,35 @@ Decimal phases appear between their surrounding integers in numeric order.
 **Plans**: 16 plans
 
 Plans:
+**Wave 1**
 - [ ] 01-01-PLAN.md — Backend core: token to GET /api/me to PostgreSQL to contract/openapi.json, role matrix, Modulith spike, 80% gate (wave 1)
 - [ ] 01-02-PLAN.md — Project coordinates, Keycloak realm and local Compose identity stack, realm validation, repo hygiene (wave 1)
 - [ ] 01-03-PLAN.md — Receipt discovery kit and the human prerequisites (pilot receipts, Google OAuth client) (wave 1)
 - [ ] 01-04-PLAN.md — Web dependency set, lockfile and the blocking human dependency review (wave 1)
+
+**Wave 2** *(blocked on Wave 1 completion)*
 - [ ] 01-05-PLAN.md — IdentityAdmin port, Keycloak admin client, role-agnostic bootstrap, real-Keycloak token tests (wave 2)
 - [ ] 01-07-PLAN.md — Web app: generated client, OIDC sign-in, profile, role guard, i18n, 70% gate, Playwright (wave 2)
 - [ ] 01-08-PLAN.md — Receipt fixture validator, corpus statistics and the opt-in go/no-go gate (wave 2)
+
+**Wave 3** *(blocked on Wave 2 completion)*
 - [ ] 01-06-PLAN.md — Mobile shared core: Gradle build, generated Kotlin client, role gate, interfaces, 70% gate (wave 3)
 - [ ] 01-13-PLAN.md — Backend and web container images, Compose app profile, secret scan, local-run docs (wave 3)
+
+**Wave 4** *(blocked on Wave 3 completion)*
 - [ ] 01-09-PLAN.md — Mobile auth session: kmp-oidc spike, session view model, secure token stores (wave 4)
+
+**Wave 5** *(blocked on Wave 4 completion)*
 - [ ] 01-15-PLAN.md — Mobile shared UI: app identities, theme, sign-in, profile and refusal screens, Bosnian strings (wave 5)
+
+**Wave 6** *(blocked on Wave 5 completion)*
 - [ ] 01-10-PLAN.md — Shopper app and the KScan scanner spike with a throwaway scanner test screen (wave 6)
+
+**Wave 7** *(blocked on Wave 6 completion)*
 - [ ] 01-11-PLAN.md — Customer app on the shared module (wave 7)
 - [ ] 01-14-PLAN.md — Receipt intake tooling and the human collection of 30 to 50 receipts (wave 7)
+
+**Wave 8** *(blocked on Wave 7 completion)*
 - [ ] 01-12-PLAN.md — GitHub Actions workflows, contract-drift gate with drill, iOS Gradle job on macOS (wave 8)
 - [ ] 01-16-PLAN.md — Receipt corpus, format description, go/no-go computation and the recorded decision (wave 8)
 
