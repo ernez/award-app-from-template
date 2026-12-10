@@ -31,6 +31,15 @@ spring:
           issuer-uri: ${OIDC_ISSUER:http://localhost:8080/realms/myaward}
           audiences: ${OIDC_AUDIENCE:myaward-api}
 
+myaward:
+  keycloak:
+    # Admin API access of the backend service account (client myaward-backend). The secret has no default: a blank
+    # secret makes the IdentityAdmin adapter fail before any network call; the backend itself starts without it.
+    admin-url: ${KEYCLOAK_ADMIN_URL:http://localhost:8080}
+    realm: ${KEYCLOAK_REALM:myaward}
+    client-id: ${KEYCLOAK_ADMIN_CLIENT_ID:myaward-backend}
+    client-secret: ${KEYCLOAK_ADMIN_CLIENT_SECRET:}
+
 management:
   endpoints:
     web:

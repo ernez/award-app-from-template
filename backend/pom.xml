@@ -27,6 +27,14 @@
 
     <dependencyManagement>
         <dependencies>
+            <!-- keycloak-admin-client pulls resteasy-multipart-provider, which pins commons-io 2.11.0 and wins over
+                 the 2.20.0 that commons-compress 1.28 (Testcontainers file copy) needs: the copy then dies with
+                 NoClassDefFoundError FileTimes. Manage it to the version commons-compress asks for. -->
+            <dependency>
+                <groupId>commons-io</groupId>
+                <artifactId>commons-io</artifactId>
+                <version>2.20.0</version>
+            </dependency>
             <dependency>
                 <groupId>org.springframework.modulith</groupId>
                 <artifactId>spring-modulith-bom</artifactId>
@@ -71,6 +79,13 @@
             <groupId>org.postgresql</groupId>
             <artifactId>postgresql</artifactId>
             <scope>runtime</scope>
+        </dependency>
+        <!-- Keycloak admin REST client, used only behind the IdentityAdmin port (identity module). It is not managed
+             by the Boot BOM, so the version is pinned here; the adapter can be swapped for RestClient calls. -->
+        <dependency>
+            <groupId>org.keycloak</groupId>
+            <artifactId>keycloak-admin-client</artifactId>
+            <version>26.0.13</version>
         </dependency>
         <!-- Module verification only. The JPA event registry (starter-jpa) is not added: with ddl-auto validate
              it fails at startup until a Flyway table for event_publication exists (research Pitfall 6). -->
