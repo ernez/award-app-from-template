@@ -12,8 +12,6 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import pl.piomin.services.myaward.support.PostgresContainerConfig;
@@ -26,11 +24,6 @@ import tools.jackson.databind.json.JsonMapper;
 @AutoConfigureMockMvc
 @Import(PostgresContainerConfig.class)
 class MeEndToEndIT {
-
-    @DynamicPropertySource
-    static void tokenIssuer(DynamicPropertyRegistry registry) {
-        TestJwtIssuer.register(registry);
-    }
 
     @Autowired
     MockMvc mockMvc;
