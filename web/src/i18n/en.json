@@ -1,0 +1,34 @@
+{
+  "common": {
+    "loading": "Loading...",
+    "retry": "Try again"
+  },
+  "signIn": {
+    "title": "Sign in",
+    "intro": "Sign in to the My Award console.",
+    "submit": "Sign in",
+    "google": "Sign in with Google",
+    "error": "Sign-in did not complete. Please try again."
+  },
+  "profile": {
+    "title": "Your profile",
+    "name": "Name",
+    "email": "Email",
+    "roles": "Role",
+    "unknownRole": "Unrecognised role"
+  },
+  "roles": {
+    "admin": "Administrator",
+    "company": "Company",
+    "shopper": "Shopper",
+    "customer": "Customer"
+  },
+  "error": {
+    "unauthorized": "Your session has ended. Please sign in again.",
+    "forbidden": "Your account is not allowed to view this information.",
+    "server": "The service had a problem. Please try again in a moment.",
+    "network": "The service could not be reached. Check your connection and try again.",
+    "contract": "The service sent a response this console does not understand. Please try again later.",
+    "unknown": "Something went wrong. Please try again."
+  }
+}
