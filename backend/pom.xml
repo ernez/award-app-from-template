@@ -20,6 +20,7 @@
         <java.version>21</java.version>
         <openapi-generator.version>7.28.0</openapi-generator.version>
         <spring-modulith.version>2.2.0</spring-modulith.version>
+        <jacoco.version>0.8.16</jacoco.version>
         <!-- The hand-written contract is the source of truth; nothing in this build writes it. -->
         <contract.spec>${project.basedir}/../contract/openapi.json</contract.spec>
     </properties>
@@ -113,6 +114,14 @@
             <artifactId>spring-modulith-starter-test</artifactId>
             <scope>test</scope>
         </dependency>
+        <!-- Test scope only, for ContractDriftTest: the production jar contains no API docs endpoint. The spec is
+             hand-written; springdoc is never the contract source. -->
+        <dependency>
+            <groupId>org.springdoc</groupId>
+            <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+            <version>3.2.1</version>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 
     <build>
@@ -154,6 +163,50 @@
                             <goal>integration-test</goal>
                             <goal>verify</goal>
                         </goals>
+                    </execution>
+                </executions>
+            </plugin>
+
+            <!-- D-15: backend line coverage of at least 80 percent, enforced in verify. Surefire and Failsafe share one
+                 exec file. Partial test runs pass -Djacoco.skip=true. The threshold is never lowered quietly and no
+                 class with hand-written logic is excluded: exactly two exclusions, each explained below. -->
+            <plugin>
+                <groupId>org.jacoco</groupId>
+                <artifactId>jacoco-maven-plugin</artifactId>
+                <version>${jacoco.version}</version>
+                <executions>
+                    <execution>
+                        <id>prepare-agent</id>
+                        <goals>
+                            <goal>prepare-agent</goal>
+                        </goals>
+                    </execution>
+                    <execution>
+                        <id>check-coverage</id>
+                        <phase>verify</phase>
+                        <goals>
+                            <goal>check</goal>
+                        </goals>
+                        <configuration>
+                            <excludes>
+                                <!-- Application: the bootstrap class (main method only), no logic to test -->
+                                <exclude>pl/piomin/services/myaward/Application.class</exclude>
+                                <!-- Generator output (MeApi, DTOs): no hand-written logic, regenerated on every build -->
+                                <exclude>pl/piomin/services/myaward/shared/api/**</exclude>
+                            </excludes>
+                            <rules>
+                                <rule>
+                                    <element>BUNDLE</element>
+                                    <limits>
+                                        <limit>
+                                            <counter>LINE</counter>
+                                            <value>COVEREDRATIO</value>
+                                            <minimum>0.80</minimum>
+                                        </limit>
+                                    </limits>
+                                </rule>
+                            </rules>
+                        </configuration>
                     </execution>
                 </executions>
             </plugin>
