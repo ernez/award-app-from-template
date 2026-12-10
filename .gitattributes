@@ -1,0 +1,4 @@
+# The hand-written contract and the Maven wrapper script must keep LF line endings on every platform.
+contract/openapi.json text eol=lf
+backend/mvnw text eol=lf
+*.sh text eol=lf

@@ -1,0 +1,160 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "My Award API",
+    "version": "1.0.0"
+  },
+  "servers": [
+    {
+      "url": "/"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Me",
+      "description": "The signed-in user"
+    }
+  ],
+  "paths": {
+    "/api/me": {
+      "get": {
+        "operationId": "getMe",
+        "tags": [
+          "Me"
+        ],
+        "summary": "Profile of the signed-in user, derived from the validated access token",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The caller's profile",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid access token"
+          },
+          "403": {
+            "description": "The token is valid but the caller may not use this operation"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearer": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    },
+    "schemas": {
+      "MeResponse": {
+        "type": "object",
+        "required": [
+          "subject",
+          "displayName",
+          "roles"
+        ],
+        "properties": {
+          "subject": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Token subject (the identity provider's user id)"
+          },
+          "displayName": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Name to show: the name claim, else the preferred username, else the email, else the subject"
+          },
+          "email": {
+            "type": "string",
+            "description": "Email address from the token; absent when the token has none"
+          },
+          "roles": {
+            "type": "array",
+            "description": "The subset of admin, company, shopper and customer found in the token",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "Problem": {
+        "type": "object",
+        "description": "RFC 9457 Problem Details",
+        "required": [
+          "title",
+          "status"
+        ],
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "instance": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FieldError"
+            }
+          }
+        }
+      },
+      "FieldError": {
+        "type": "object",
+        "required": [
+          "code",
+          "message"
+        ],
+        "properties": {
+          "field": {
+            "type": "string",
+            "description": "Absent only for record-level errors"
+          },
+          "code": {
+            "type": "string",
+            "description": "Stable code the clients translate",
+            "enum": [
+              "required",
+              "email",
+              "past",
+              "unique",
+              "invalid",
+              "date-range",
+              "not-found",
+              "in-use"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "description": "English fallback text only"
+          }
+        }
+      }
+    }
+  }
+}

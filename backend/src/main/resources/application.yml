@@ -1,0 +1,46 @@
+server:
+  port: ${PORT:8081}
+  shutdown: graceful
+
+spring:
+  application:
+    name: myaward
+  threads:
+    virtual:
+      enabled: true
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/myaward}
+    username: ${DB_USERNAME:myaward}
+    password: ${DB_PASSWORD:}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  jackson:
+    # The contract has no nullable types: an absent optional field is omitted, never written as null.
+    default-property-inclusion: non_null
+  mvc:
+    problemdetails:
+      enabled: true
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          # jwk-set-uri (key fetch, no discovery call at startup) plus issuer-uri and audiences (claim validation).
+          jwk-set-uri: ${JWK_SET_URI:http://localhost:8080/realms/myaward/protocol/openid-connect/certs}
+          issuer-uri: ${OIDC_ISSUER:http://localhost:8080/realms/myaward}
+          audiences: ${OIDC_AUDIENCE:myaward-api}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-components: always
+      probes:
+        enabled: true
+      group:
+        readiness:
+          include: readinessState,db
