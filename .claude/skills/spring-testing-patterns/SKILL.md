@@ -341,7 +341,7 @@ What the integration tests cover besides CRUD (the last two only when the API is
 - **Relations:** none → A, A → B and A → none for every `@ManyToOne` the API lets a client change, against the real database. A → B is the case that fails with `LazyInitializationException` when the write is not `@Transactional`; a mocked `@WebMvcTest` cannot see it.
 - **Referenced delete:** deleting a record that is still referenced returns 409, and the row is still there.
 - **Stale version:** two updates with the same `version`; the second returns 409.
-- **Contract export:** the test that writes `contract/openapi.json` (`spring-boot` skill, `references/ui-contract.md`).
+- **Contract conformance:** the integration tests call the endpoints of the generated interfaces with positive and negative bean-validation cases and assert `info.version` equals the Maven project version; the optional drift-check test compares springdoc's `/v3/api-docs` with `contract/openapi.json` (paths, methods, operationIds, response codes) and never writes the file (`spring-boot` skill, `references/ui-contract.md`).
 - **Status endpoints:** `health` and `info` answer without a token, everything else under `/actuator` does not.
 
 Run them with `./mvnw clean verify`. With `@Testcontainers(disabledWithoutDocker = true)` they are skipped silently when Docker is not available, so check the test report shows them as run, not skipped. With Podman instead of Docker:

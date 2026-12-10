@@ -15,7 +15,7 @@ Inside GSD the executor commits plan tasks; do not create plans or touch `.plann
 
 ### Monorepo Pipeline Shape
 - One workflow per component with path filters: `backend/**` (+ `contract/**`), `web/**` (+ `contract/**`), `shared/**`, `composeApp/**`, `androidApp/**` (+ `contract/**`), `iosApp/**`, `deploy/**`
-- `contract/openapi.json` changes trigger the backend contract check and every client's regenerate-and-compile job; CI fails when a regenerated client differs from what is committed (or when generation is a build step, when it no longer compiles)
+- `contract/openapi.json` changes trigger spec lint, the backend regenerate-and-compile (with the optional drift-check test), and every client's regenerate-and-compile job; CI fails when a regenerated client differs from what is committed (or when generation is a build step, when it no longer compiles)
 - Required checks per pull request: backend `verify`, web lint + test + build, KMP unit tests + Android assemble, iOS framework link/test on a macOS runner; plus the target's own static check when it has one (for example `kustomize build` for every overlay on Kubernetes/OpenShift)
 - Deploy trigger per component: the host's Git integration (waiting for CI) or a CI deploy job with the platform CLI and a token from the CI secret store; one choice per component, recorded in `CLAUDE.md`. Each component deploys from its own directory; a `contract/**` change deploys the backend before the clients
 - Previews (web previews, database branches, PR environments) never reach production data or secrets
