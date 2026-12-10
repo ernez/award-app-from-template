@@ -76,7 +76,7 @@ Every role signs in on the surface it will use (Admin and Company on web; Shoppe
 - Template rules apply: No-Lombok, constructor injection, Flyway, Problem Details, generated code never hand-edited, version catalog for Gradle.
 
 ### Integration Points
-- Backend generates `contract/openapi.json`; web (`@hey-api/openapi-ts`) and Kotlin clients are generated from it; Keycloak realm file lives in `deploy/`.
+- `contract/openapi.json` is hand-written (spec-first, amended 2026-12-10); the backend generates interfaces and DTOs from it; web (`@hey-api/openapi-ts`) and Kotlin clients are generated from it; Keycloak realm file lives in `deploy/`.
 
 </code_context>
 
