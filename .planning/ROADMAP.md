@@ -43,7 +43,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 
 Plans:
 **Wave 1**
-- [ ] 01-01-PLAN.md — Backend core: token to GET /api/me to PostgreSQL to contract/openapi.json, role matrix, Modulith spike, 80% gate (wave 1)
+- [ ] 01-01-PLAN.md — Backend core: hand-written contract/openapi.json to generated MeApi to GET /api/me to PostgreSQL, role matrix, Modulith spike, 80% gate (wave 1)
 - [ ] 01-02-PLAN.md — Project coordinates, Keycloak realm and local Compose identity stack, realm validation, repo hygiene (wave 1)
 - [ ] 01-03-PLAN.md — Receipt discovery kit and the human prerequisites (pilot receipts, Google OAuth client) (wave 1)
 - [ ] 01-04-PLAN.md — Web dependency set, lockfile and the blocking human dependency review (wave 1)

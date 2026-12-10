@@ -11,6 +11,8 @@ created: "2026-12-08"
 
 > Per-phase validation contract for feedback sampling during execution. Source: `01-RESEARCH.md` § Validation Architecture.
 
+> **Spec-first amendment (2026-12-10):** `contract/openapi.json` is hand-written and nothing exports it. The FND-01 rows below that used a contract export test and `git diff --exit-code contract/` are replaced by spec validation, a backend compile against the generated interfaces, spec conformance and runtime drift tests, and a check that the build left `contract/` untouched. Plan 01-01 owns these tests (`ContractSpecTest`, `ContractDriftTest`, `GeneratedContractIT`).
+
 ---
 
 ## Test Infrastructure
@@ -28,7 +30,7 @@ created: "2026-12-08"
 ## Sampling Rate
 
 - **After every task commit:** Run the quick command of the touched stack only
-- **After every plan wave:** Run the full suites of all stacks that exist, plus contract regeneration and client compiles
+- **After every plan wave:** Run the full suites of all stacks that exist, plus spec validation, the backend compile against the generated interfaces, and client regeneration compiles
 - **Before `/gsd-verify-work`:** Full suite green in CI (iOS job reports its own result); manual items recorded as run / not run
 - **Max feedback latency:** 180 seconds
 
@@ -43,7 +45,8 @@ created: "2026-12-08"
 | 01-XX-XX | — | — | AUTH-01 | — | `/api/me` returns name, email, roles | unit | `./mvnw -B test -Dtest=MeControllerTest` | ❌ W0 | ⬜ pending |
 | 01-XX-XX | — | — | AUTH-01 | wrong-role app | web role guard admits admin/company, refuses others | component | `npm test -- role-guard` | ❌ W0 | ⬜ pending |
 | 01-XX-XX | — | — | AUTH-01 | wrong-role app | mobile refuses wrong-role token; claim parsing | unit | `./gradlew :shared:jvmTest --tests "*RoleGate*"` | ❌ W0 | ⬜ pending |
-| 01-XX-XX | — | — | FND-01 | — | contract exported and current | integration + diff | `./mvnw -B verify && git diff --exit-code contract/` | ❌ W0 | ⬜ pending |
+| 01-XX-XX | — | — | FND-01 | — | hand-written spec valid, version equals Maven version, backend compiles against generated interfaces, runtime does not drift from the spec | spec validation + build + integration | `./mvnw -B validate && ./mvnw -B verify && test -z "$(git status --porcelain -- contract/)"` | ❌ W0 | ⬜ pending |
+| 01-XX-XX | — | — | FND-01 | validation errors, role matrix on generated interfaces | bean-validation failures are Problem Details 400, never 500; role matrix holds on generated mappings; full-size spec (PagedModel, Reference) generates and round-trips | integration | `./mvnw -B verify -Dit.test=GeneratedContractIT,RoleMatrixIT` | ❌ W0 | ⬜ pending |
 | 01-XX-XX | — | — | FND-01 | — | TS client generates and typechecks | CLI | `npm run generate && npx tsc --noEmit` | ❌ W0 | ⬜ pending |
 | 01-XX-XX | — | — | FND-01 | — | Kotlin client generates and compiles | Gradle | `./gradlew :shared:compileKotlinJvm` | ❌ W0 | ⬜ pending |
 | 01-XX-XX | — | — | FND-01 | secret in repo | config from env only, no secret committed | CI grep + startup IT | `git grep -nE "(secret\|password)\s*[:=]" -- ':!*.md'` | ❌ W0 | ⬜ pending |
@@ -57,7 +60,7 @@ created: "2026-12-08"
 ## Wave 0 Requirements
 
 - [ ] Wrappers: `mvnw`, `gradlew` (9.9.3), `.nvmrc`
-- [ ] `backend/` skeleton + `ContractExportTest`, `RoleMatrixIT`, `JwtValidationIT`, `IdentityAdminIT`, `ModulithStructureTest`
+- [ ] `backend/` skeleton + `ContractSpecTest`, `ContractDriftTest`, `GeneratedContractIT`, `RoleMatrixIT`, `JwtValidationIT`, `IdentityAdminIT`, `ModulithStructureTest`
 - [ ] `web/` skeleton: Vitest config, coverage thresholds, ESLint/Prettier, Playwright config
 - [ ] `shared/` with `jvm()` target, Kover config, `FakeTokenStore`, `FakeQrScanner`, Ktor `MockEngine` fixtures
 - [ ] `deploy/docker-compose.yml` (Postgres 18, Keycloak 26.8.2 with realm mounted)
