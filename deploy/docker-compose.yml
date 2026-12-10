@@ -24,6 +24,8 @@ services:
       KC_BOOTSTRAP_ADMIN_USERNAME: ${KC_BOOTSTRAP_ADMIN_USERNAME:?set KC_BOOTSTRAP_ADMIN_USERNAME}
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KC_BOOTSTRAP_ADMIN_PASSWORD:?set KC_BOOTSTRAP_ADMIN_PASSWORD}
       KC_HEALTH_ENABLED: "true"
+      # Not read by the realm import (the realm file has no secret). Required so `up` fails fast when it is unset;
+      # the value is applied after import by deploy/scripts/set-backend-secret.mjs.
       MYAWARD_BACKEND_CLIENT_SECRET: ${MYAWARD_BACKEND_CLIENT_SECRET:?set MYAWARD_BACKEND_CLIENT_SECRET}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-unset}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-unset}

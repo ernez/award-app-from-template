@@ -140,7 +140,6 @@
       "directAccessGrantsEnabled": false,
       "fullScopeAllowed": false,
       "clientAuthenticatorType": "client-secret",
-      "secret": "${MYAWARD_BACKEND_CLIENT_SECRET}",
       "defaultClientScopes": ["basic", "roles", "kc-admin-api"],
       "redirectUris": [],
       "webOrigins": []

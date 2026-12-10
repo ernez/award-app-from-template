@@ -1,0 +1,162 @@
+// Static validator for the Keycloak realm import file (Node built-ins only).
+// CLI: node deploy/scripts/validate-realm.mjs [path]   (default: deploy/keycloak/myaward-realm.json)
+// Library: import { validateRealm } from './validate-realm.mjs'; validateRealm(realm) returns string[].
+// Each rule encodes a trap found in research (01-RESEARCH.md Pitfalls 1 to 4) or a threat in the plan.
+
+import { readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROLES = ['admin', 'company', 'customer', 'shopper'];
+const PUBLIC_CLIENTS = ['myaward-ui', 'myaward-customer', 'myaward-shopper'];
+const SCOPE_MAPPINGS = { 'myaward-customer': ['customer'], 'myaward-shopper': ['shopper'], 'myaward-ui': ['admin', 'company'] };
+const BACKEND_CLIENT = 'myaward-backend';
+const BACKEND_REALM_MGMT_ROLES = ['manage-users', 'query-users', 'view-realm', 'view-users'];
+const SECRET_KEYS = new Set(['secret', 'clientSecret', 'registrationAccessToken', 'password', 'privateKey']);
+const PLACEHOLDER = /^\$\{[A-Za-z0-9_.]+(:[^}]*)?\}$/;
+const ABSOLUTE_URI = /^([a-zA-Z][a-zA-Z0-9+.-]*):\/\/([^/]*)(.*)$/;
+
+const sorted = (list) => [...(list ?? [])].sort();
+const same = (a, b) => JSON.stringify(sorted(a)) === JSON.stringify(sorted(b));
+
+function redirectErrors(clientId, uri) {
+  const match = ABSOLUTE_URI.exec(uri);
+  if (!match) return [`${clientId}: redirect URI "${uri}" is not an absolute URI (no relative or bare wildcard URIs)`];
+  const [, scheme, host, path] = match;
+  const errors = [];
+  if (host.includes('*')) errors.push(`${clientId}: redirect URI "${uri}" has a wildcard host`);
+  if (!['http', 'https'].includes(scheme.toLowerCase()) && uri.includes('*')) {
+    errors.push(`${clientId}: redirect URI "${uri}" of a custom scheme must be exact (no wildcard)`);
+  }
+  if (path.includes('*') && !path.endsWith('/*')) errors.push(`${clientId}: redirect URI "${uri}" wildcard is allowed only as a trailing /*`);
+  return errors;
+}
+
+function checkPublicClient(client, errors) {
+  const id = client.clientId;
+  const expect = (cond, msg) => { if (!cond) errors.push(`${id}: ${msg}`); };
+  expect(client.publicClient === true, 'must be a public client');
+  expect(client.standardFlowEnabled === true, 'standard flow must be enabled');
+  expect(client.implicitFlowEnabled !== true, 'implicit flow must be disabled');
+  expect(client.directAccessGrantsEnabled !== true, 'direct access grants (password grant) must be disabled');
+  expect(client.serviceAccountsEnabled !== true, 'service accounts must be disabled on a public client');
+  expect(client.fullScopeAllowed === false, 'fullScopeAllowed must be false');
+  expect(client.attributes?.['pkce.code.challenge.method'] === 'S256', 'PKCE method must be S256');
+  const audience = (client.protocolMappers ?? []).find(
+    (m) => m.protocolMapper === 'oidc-audience-mapper' && m.config?.['included.custom.audience'] === 'myaward-api'
+      && m.config?.['access.token.claim'] === 'true',
+  );
+  expect(Boolean(audience), 'missing oidc-audience-mapper for myaward-api on the access token');
+  expect(Array.isArray(client.redirectUris) && client.redirectUris.length > 0, 'redirectUris must not be empty');
+  for (const uri of client.redirectUris ?? []) errors.push(...redirectErrors(id, uri));
+  for (const origin of client.webOrigins ?? []) {
+    if (origin === '*') errors.push(`${id}: webOrigins must not be "*"`);
+  }
+  const logout = client.attributes?.['post.logout.redirect.uris'];
+  if (logout) for (const uri of logout.split('##')) errors.push(...redirectErrors(id, uri));
+}
+
+function checkBackendClient(realm, client, errors) {
+  const expect = (cond, msg) => { if (!cond) errors.push(`${BACKEND_CLIENT}: ${msg}`); };
+  expect(client.publicClient === false, 'must be a confidential client');
+  expect(client.serviceAccountsEnabled === true, 'service accounts must be enabled');
+  expect(client.standardFlowEnabled !== true, 'standard flow must be disabled');
+  expect(client.directAccessGrantsEnabled !== true, 'direct access grants must be disabled');
+  expect(client.fullScopeAllowed === false, 'fullScopeAllowed must be false');
+  expect((client.defaultClientScopes ?? []).includes('kc-admin-api'), 'defaultClientScopes must contain kc-admin-api (Keycloak 26.8.2 admin API returns 401 without it)');
+  // Deviation (smoke-unset-secret.mjs): with the variable unset, Keycloak keeps the placeholder text as the
+  // secret and it authenticates. So the file carries no secret at all; set-backend-secret.mjs sets it after import.
+  expect(!('secret' in client), 'must not carry a secret field (the placeholder text authenticates when the variable is unset); set it after import');
+  const mgmt = (realm.clientScopeMappings?.['realm-management'] ?? []).filter((m) => m.client === BACKEND_CLIENT);
+  const granted = mgmt.flatMap((m) => m.roles ?? []);
+  expect(same(granted, BACKEND_REALM_MGMT_ROLES), `realm-management clientScopeMappings must be exactly ${BACKEND_REALM_MGMT_ROLES.join(', ')} (403 from the admin API without them), found [${sorted(granted).join(', ')}]`);
+}
+
+function walk(node, path, visit) {
+  visit(node, path);
+  if (Array.isArray(node)) node.forEach((item, i) => walk(item, `${path}[${i}]`, visit));
+  else if (node && typeof node === 'object') for (const [k, v] of Object.entries(node)) walk(v, `${path}.${k}`, visit);
+}
+
+export function validateRealm(realm) {
+  const errors = [];
+  const err = (msg) => errors.push(msg);
+
+  if (realm.realm !== 'myaward') err(`realm must be "myaward", found "${realm.realm}"`);
+  if (realm.bruteForceProtected !== true) err('bruteForceProtected must be true');
+  if (!(typeof realm.accessTokenLifespan === 'number' && realm.accessTokenLifespan <= 900)) err('accessTokenLifespan must be at most 900 seconds');
+
+  // Roles and the default role (Pitfall 2)
+  const roleNames = (realm.roles?.realm ?? []).map((r) => r.name);
+  if (!same(roleNames, ROLES)) err(`realm roles must be exactly ${ROLES.join(', ')}, found [${sorted(roleNames).join(', ')}]`);
+  if (roleNames.some((n) => n.startsWith('default-roles-'))) err('realm must not declare a role named default-roles-* (import renames it)');
+  if (!Array.isArray(realm.defaultRoles) || !same(realm.defaultRoles, ['customer'])) err('defaultRoles must be exactly ["customer"] (legacy field)');
+  if ('defaultRole' in realm) err('the defaultRole composite must not be used (import drops customer silently)');
+
+  // Clients
+  const clients = realm.clients ?? [];
+  const byId = Object.fromEntries(clients.map((c) => [c.clientId, c]));
+  const expectedIds = [...PUBLIC_CLIENTS, BACKEND_CLIENT];
+  if (!same(clients.map((c) => c.clientId), expectedIds)) err(`clients must be exactly ${expectedIds.join(', ')}`);
+  for (const id of PUBLIC_CLIENTS) if (byId[id]) checkPublicClient(byId[id], errors);
+  if (byId[BACKEND_CLIENT]) checkBackendClient(realm, byId[BACKEND_CLIENT], errors);
+
+  // Scope mappings (D-02 role isolation)
+  const scopeMappings = realm.scopeMappings ?? [];
+  for (const [client, roles] of Object.entries(SCOPE_MAPPINGS)) {
+    const granted = scopeMappings.filter((m) => m.client === client).flatMap((m) => m.roles ?? []);
+    if (!same(granted, roles)) err(`scopeMappings for ${client} must be exactly [${roles.join(', ')}], found [${sorted(granted).join(', ')}]`);
+  }
+  for (const m of scopeMappings) if (!(m.client in SCOPE_MAPPINGS)) err(`unexpected scopeMappings entry for ${m.client ?? m.clientScope}`);
+
+  // Users: only the service account, no credentials (D-05)
+  const users = realm.users ?? [];
+  for (const u of users) {
+    if (u.username !== 'service-account-myaward-backend') err(`user "${u.username}" must not be in the realm file (only the service account)`);
+  }
+  if (!users.some((u) => u.username === 'service-account-myaward-backend')) err('service account user service-account-myaward-backend is missing');
+
+  // Identity providers (D-04): Google only
+  const idps = realm.identityProviders ?? [];
+  if (!same(idps.map((p) => p.alias), ['google'])) err('identityProviders must contain exactly google (Facebook and Apple are deferred)');
+  for (const p of idps) {
+    if (p.trustEmail === true) err(`identity provider ${p.alias}: trustEmail must be false`);
+  }
+
+  // Secrets, credentials and hosts anywhere in the file
+  walk(realm, '$', (node, path) => {
+    if (node && typeof node === 'object' && !Array.isArray(node)) {
+      if ('credentials' in node) err(`${path}: a credentials key must not appear in the realm file`);
+      for (const [k, v] of Object.entries(node)) {
+        if (SECRET_KEYS.has(k) && typeof v === 'string' && !PLACEHOLDER.test(v)) err(`${path}.${k}: a secret must be a \${...} placeholder, not a literal`);
+        if (SECRET_KEYS.has(k) && typeof v !== 'string') err(`${path}.${k}: a secret must be a \${...} placeholder string`);
+      }
+    }
+    if (typeof node === 'string') {
+      for (const m of node.matchAll(/https?:\/\/([^/\s#:]+)/g)) {
+        if (m[1] !== 'localhost') err(`${path}: host "${m[1]}" is not allowed (only localhost)`);
+      }
+    }
+  });
+
+  return errors;
+}
+
+const isMain = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (isMain) {
+  const defaultPath = resolve(dirname(fileURLToPath(import.meta.url)), '../keycloak/myaward-realm.json');
+  const path = process.argv[2] ? resolve(process.argv[2]) : defaultPath;
+  let realm;
+  try {
+    realm = JSON.parse(readFileSync(path, 'utf8'));
+  } catch (error) {
+    console.error(`cannot read realm file ${path}: ${error.message}`);
+    process.exit(1);
+  }
+  const errors = validateRealm(realm);
+  if (errors.length > 0) {
+    for (const e of errors) console.error(`FAIL ${e}`);
+    process.exit(1);
+  }
+  console.log(`PASS realm file ${path} satisfies every rule`);
+}

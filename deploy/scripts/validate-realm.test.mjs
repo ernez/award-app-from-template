@@ -1,0 +1,57 @@
+// Mutation tests for validate-realm.mjs: the real realm file must pass, and every rule must bite.
+// Run: node --test deploy/scripts/
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { validateRealm } from './validate-realm.mjs';
+
+const realmPath = resolve(dirname(fileURLToPath(import.meta.url)), '../keycloak/myaward-realm.json');
+const original = JSON.parse(readFileSync(realmPath, 'utf8'));
+
+function mutate(change) {
+  const copy = structuredClone(original);
+  change(copy);
+  return copy;
+}
+const client = (realm, id) => realm.clients.find((c) => c.clientId === id);
+
+// Asserts the mutated realm is rejected with an error matching the pattern.
+function rejects(name, change, pattern) {
+  test(`rejects: ${name}`, () => {
+    const errors = validateRealm(mutate(change));
+    assert.ok(errors.length > 0, `expected at least one error for "${name}", got none`);
+    assert.ok(errors.some((e) => pattern.test(e)), `no error matched ${pattern}; errors were:\n${errors.join('\n')}`);
+  });
+}
+
+test('accepts: the real realm file has no errors', () => {
+  assert.deepEqual(validateRealm(original), []);
+});
+
+rejects('wildcard host in a redirect URI', (r) => { client(r, 'myaward-ui').redirectUris.push('http://*/*'); }, /wildcard host/);
+rejects('bare wildcard redirect URI', (r) => { client(r, 'myaward-ui').redirectUris = ['*']; }, /not an absolute URI/);
+rejects('wildcard in a custom-scheme redirect URI', (r) => { client(r, 'myaward-customer').redirectUris = ['pl.piomin.services.myaward.customer://*']; }, /custom scheme must be exact/);
+rejects('fullScopeAllowed true on a public client', (r) => { client(r, 'myaward-shopper').fullScopeAllowed = true; }, /fullScopeAllowed must be false/);
+rejects('direct grants on a public client', (r) => { client(r, 'myaward-ui').directAccessGrantsEnabled = true; }, /direct access grants/);
+rejects('PKCE method removed', (r) => { delete client(r, 'myaward-customer').attributes['pkce.code.challenge.method']; }, /PKCE method must be S256/);
+rejects('audience mapper removed', (r) => { client(r, 'myaward-shopper').protocolMappers = []; }, /oidc-audience-mapper/);
+rejects('backend secret placeholder with a default value', (r) => { client(r, 'myaward-backend').secret = '${MYAWARD_BACKEND_CLIENT_SECRET:change-me}'; }, /must not carry a secret field/);
+rejects('backend secret placeholder without a default (authenticates as literal text when unset)', (r) => { client(r, 'myaward-backend').secret = '${MYAWARD_BACKEND_CLIENT_SECRET}'; }, /must not carry a secret field/);
+rejects('literal backend secret', (r) => { client(r, 'myaward-backend').secret = 'hunter2'; }, /not a literal/);
+rejects('literal identity provider secret', (r) => { r.identityProviders[0].config.clientSecret = 'abc123'; }, /not a literal/);
+rejects('defaultRole composite present', (r) => { r.defaultRole = { name: 'default-roles-myaward' }; }, /defaultRole composite/);
+rejects('defaultRoles changed', (r) => { r.defaultRoles = ['customer', 'shopper']; }, /defaultRoles must be exactly/);
+rejects('role named like the default-roles composite', (r) => { r.roles.realm.push({ name: 'default-roles-myaward' }); }, /default-roles-/);
+rejects('kc-admin-api scope missing', (r) => { client(r, 'myaward-backend').defaultClientScopes = ['basic', 'roles']; }, /kc-admin-api/);
+rejects('realm-management mapping missing', (r) => { delete r.clientScopeMappings['realm-management']; }, /realm-management clientScopeMappings/);
+rejects('realm-management mapping too broad', (r) => { r.clientScopeMappings['realm-management'][0].roles.push('realm-admin'); }, /realm-management clientScopeMappings/);
+rejects('extra user with credentials', (r) => { r.users.push({ username: 'alice@example.invalid', credentials: [{ type: 'password', value: 'x' }] }); }, /credentials key|must not be in the realm file/);
+rejects('fifth realm role', (r) => { r.roles.realm.push({ name: 'auditor' }); }, /realm roles must be exactly/);
+rejects('scope mapping widened for the customer client', (r) => { r.scopeMappings.find((m) => m.client === 'myaward-customer').roles.push('shopper'); }, /scopeMappings for myaward-customer/);
+rejects('scope mapping missing for the shopper client', (r) => { r.scopeMappings = r.scopeMappings.filter((m) => m.client !== 'myaward-shopper'); }, /scopeMappings for myaward-shopper/);
+rejects('brute force protection off', (r) => { r.bruteForceProtected = false; }, /bruteForceProtected/);
+rejects('access token lifespan too long', (r) => { r.accessTokenLifespan = 3600; }, /accessTokenLifespan/);
+rejects('Facebook identity provider added', (r) => { r.identityProviders.push({ alias: 'facebook', providerId: 'facebook', config: {} }); }, /exactly google/);
+rejects('a real host in a redirect URI', (r) => { client(r, 'myaward-ui').redirectUris.push('https://app.example.com/*'); }, /not allowed \(only localhost\)/);
