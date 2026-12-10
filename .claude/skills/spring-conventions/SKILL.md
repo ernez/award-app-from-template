@@ -26,7 +26,7 @@ These conventions apply to ALL backend (Java / Spring Boot) code generated or re
 - **Jakarta Persistence** (not `javax.persistence`)
 - **Jackson 3** (`tools.jackson`): inject `JsonMapper`, not `ObjectMapper`; `@JacksonComponent` replaces `@JsonComponent`; only `com.fasterxml.jackson.annotation` keeps its old package
 - **Boot 4 starters**: `spring-boot-starter-webmvc` (not `-web`), `spring-boot-starter-aspectj` (not `-aop`), test starters `spring-boot-starter-<technology>-test`
-- **Java records** for DTOs: `<Resource>Response`, `<Resource>CreateRequest`, `<Resource>UpdateRequest`; controllers never expose entities
+- **Java records** for DTOs: `<Resource>Response`, `<Resource>CreateRequest`, `<Resource>UpdateRequest`; controllers never expose entities; in a spec-first API the request/response DTOs are generated from the spec, so the rule covers internal types
 - **Maven** for dependency management
 - **Group ID** and **artifact name**: the values in the project `CLAUDE.md` section "Project coordinates"; if absent, group ID `pl.piomin.services` and artifact = product name (the repository's root directory name, **not** the `backend/` folder name in a monorepo)
 - **Semantic versioning** from `1.0.0` — PATCH by default, MINOR for a backward-compatible feature, MAJOR for a breaking API change; every OpenAPI contract change bumps the version
@@ -61,7 +61,7 @@ Decide first whether these rules apply. They are **required only when the API is
 | Service-to-service API, internal API, or no client is generated from the contract | **Optional** - the general rules above are enough; use a rule from `ui-contract.md` only when the user asks for it |
 | Unsure | Ask once whether a UI or generated client will consume the API |
 
-`references/ui-contract.md` is the single source of these rules: `/api` base path without CORS, operationIds, the springdoc 3 contract exported to `contract/openapi.json` and checked in CI, the fixed `FieldError` codes, `PUT` with a required `version`, filters, `Reference {id, label}` relations, Keycloak realm layout, public `health`/`info`, the README "Connect a UI" section, and the deployment shared with the UI repo (`deploy/` overlays, no host or secret in git). Where it differs from the defaults above (e.g. `/api` instead of `/api/v1`), it wins; the project's own copies of `docs/API-CONTRACT.md` and `docs/DEPLOY-CONVENTION.md` win over both.
+`references/ui-contract.md` is the single source of these rules: `/api` base path without CORS, operationIds, the spec-first contract (hand-written `contract/openapi.json`, Spring interfaces and DTOs generated from it, spec linted in CI), the fixed `FieldError` codes, `PUT` with a required `version`, filters, `Reference {id, label}` relations, Keycloak realm layout, public `health`/`info`, the README "Connect a UI" section, and the deployment shared with the UI repo (`deploy/` overlays, no host or secret in git). Where it differs from the defaults above (e.g. `/api` instead of `/api/v1`), it wins; the project's own copies of `docs/API-CONTRACT.md` and `docs/DEPLOY-CONVENTION.md` win over both.
 
 ## Relational Database Schema (Flyway)
 

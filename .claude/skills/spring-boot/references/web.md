@@ -2,6 +2,8 @@
 
 ## REST Controller Pattern
 
+Note: in a spec-first API (built for a UI) the controller implements the generated `XxxApi` interface from `contract/openapi.json` (`ui-contract.md` section 2): mapping, `@Valid` and parameter bindings come from the interface, so the controller keeps `@RestController`, the service call and the response. The example below is a hand-annotated controller for a plain API.
+
 ```java
 @RestController
 @RequestMapping("/api/users")
@@ -26,7 +28,7 @@ public class UserController {
     }
 
     @PostMapping
-    @ResponseStatus(HttpStatus.CREATED)  // springdoc documents a ResponseEntity return as 200 without it
+    @ResponseStatus(HttpStatus.CREATED)  // code-first springdoc only: it documents a ResponseEntity return as 200 without it
     public ResponseEntity<UserResponse> createUser(
             @Valid @RequestBody UserCreateRequest request) {
         UserResponse user = userService.create(request);
@@ -57,7 +59,7 @@ public class UserController {
 ## Paged Lists
 
 - Return Spring Data's `PagedModel` (`{content, page: {number, size, totalElements, totalPages}}`), never `Page`/`PageImpl`: their JSON is not a stable format and Spring Data logs a warning when serializing them.
-- Annotate `Pageable` with springdoc's `@ParameterObject`, so the contract shows `page`, `size` and `sort` as separate query parameters instead of one `pageable` object.
+- Code-first springdoc only: annotate `Pageable` with springdoc's `@ParameterObject`, so the contract shows `page`, `size` and `sort` as separate query parameters instead of one `pageable` object. A spec-first API declares `page`, `size`, `sort` as separate query parameters in the spec.
 - Do not put `@EnableSpringDataWebSupport(pageSerializationMode = VIA_DTO)` on the application class to get the same shape: `@WebMvcTest` then registers the web support twice and fails.
 - Cap the page size (`spring.data.web.pageable.max-page-size: 100`).
 - An unknown `sort` property throws `PropertyReferenceException` (package `org.springframework.data.core` in Spring Data 4); map it to 400 (see Exception Handling).
@@ -97,6 +99,8 @@ public record UserUpdateRequest(
 ) {}
 ```
 
+Note: in a spec-first API these DTOs are generated from the spec: write the same constraints as spec keywords (`required`, `minLength`, `maxLength`, `pattern`, `multipleOf`, `default`) and the generator emits the annotations; the annotation form above is for hand-written (code-first) DTOs.
+
 Rules that keep the constraints usable by API clients (the OpenAPI contract carries them as JSON Schema, see `ui-contract.md`). Required when the API is built for a UI (`spring-conventions` skill); recommended otherwise:
 - `@Pattern` must also be a valid JavaScript (ECMA-262) regex: no inline flags (`(?s)`, `(?i)`), possessive quantifiers (`a++`), atomic groups (`(?>…)`), `\A`, `\Z`, `\z` or `\p{javaLowerCase}`.
 - A required text field is `@NotBlank @Size(min = 1, max = N)`: `@Size(max = N)` alone overwrites the `minLength: 1` that `@NotBlank` produces with `0`.
@@ -131,7 +135,7 @@ public record UserResponse(
 }
 ```
 
-When the API is built for a UI, mark every always-present field `requiredMode = REQUIRED`; otherwise clients generated from the contract (TypeScript, Kotlin) see every field as optional. Include `version`, so a client can send it back on PUT.
+When the API is built for a UI, mark every always-present field `requiredMode = REQUIRED`; otherwise clients generated from the contract (TypeScript, Kotlin) see every field as optional. Include `version`, so a client can send it back on PUT. In a spec-first API `required` and `readOnly` are written in the spec, not as `@Schema` annotations.
 
 ## Exception Handling (Problem Details)
 
@@ -171,7 +175,7 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
                                @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String message) {
     }
 
-    /** Documents the error body in the OpenAPI contract (see ui-contract.md); keep it in sync with the handler. */
+    /** Mirrors the {@code Problem} schema of the contract (see ui-contract.md); keep it in sync with the spec and the handler. */
     @Schema(name = "Problem")
     public record Problem(URI type,
                           @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String title,
@@ -239,7 +243,8 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 - Extend `ResponseEntityExceptionHandler`: it already renders Spring MVC's exceptions (`MethodArgumentNotValidException`, `ResponseStatusException`, `ErrorResponseException`, ...) as Problem Details.
 - `ConstraintViolationException` here is Hibernate's (`org.hibernate.exception`), which carries the database constraint name; name constraints explicitly in migrations (`uk_users_email`) and keep the name in a constant on the entity.
 - A new constraint or code goes into `code(...)`, the `allowableValues` of `FieldError`, the README and the tests at the same time. Clients translate codes, never `message`.
-- The catch-all has no `@ResponseStatus`, so springdoc does not add a 500 response to every operation.
+- In a spec-first API the `@Schema` annotations on `FieldMessage` and `Problem` are omitted: the spec declares `required` and the `code` enum.
+- The catch-all has no `@ResponseStatus`: code-first springdoc then adds no 500 response to every operation, and a spec-first spec likewise declares no blanket 500 on every operation.
 - Never put `ex.getMessage()` of an unexpected exception into the response.
 - A missing record throws `ResponseStatusException(NOT_FOUND, ...)` or a prepared `ErrorResponseException`; `ResponseEntityExceptionHandler` renders both, no extra `@ExceptionHandler` needed.
 - Deleting a record that other records still reference returns 409 with a `detail`; it never cascades (the foreign key is `ON DELETE RESTRICT` as a backstop).
@@ -425,5 +430,5 @@ public class UserNotFoundException extends ErrorResponseException {
 | `@Valid` | Triggers validation on request body |
 | `@RestControllerAdvice` | Global exception handling for REST controllers |
 | `@ResponseStatus` | Sets HTTP status code for method |
-| `@ParameterObject` | (springdoc) Documents `Pageable` or a filter record as separate query parameters |
+| `@ParameterObject` | (springdoc, code-first only) Documents `Pageable` or a filter record as separate query parameters |
 | `PagedModel` | Stable JSON for a page: `{content, page}` |

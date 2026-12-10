@@ -4,6 +4,16 @@
 **Domain:** Greenfield monorepo bootstrap: Spring Boot 4.2 resource server + Keycloak 26.8 realm, OpenAPI contract with generated TypeScript and Kotlin clients, React and KMP sign-in shells, GitHub Actions CI (incl. macOS iOS job), and an offline receipt-discovery workstream.
 **Confidence:** MEDIUM-HIGH (backend, Keycloak, both client generators: executed in local spikes this session; KMP mobile stack and the receipt format itself: not executed or not knowable from here)
 
+## Spec-first amendment (2026-12-10, user decision)
+
+The research below was written when the contract was code-first. It is kept as written; read it with these corrections, which win wherever they conflict with the text:
+
+- `contract/openapi.json` is hand-written and is the source of truth. The backend no longer exports it from springdoc. Everything below that says springdoc generates or exports the contract (the Standard Stack row, the architecture diagram, Pattern 1 `springdoc` keys and the `/v3/api-docs` permit, Pattern 4 "Export", the project structure's `OpenApiConfig` and `ContractExportTest`, the Contract-drift CI step, "Wave 0 Gaps") is superseded.
+- Backend: the OpenAPI Generator Maven plugin 7.28.0 (generator `spring`, `interfaceOnly=true`, `skipDefaultInterface=true`, `openApiNullable=false`, `useBeanValidation=true`, `useSpringBoot4=true`, `useJackson3=true`, `useTags=true`, `documentationProvider=none`, `annotationLibrary=none`, plugin parameter `generateSupportingFiles=false`) generates the `XxxApi` interfaces and DTOs into `target/generated-sources`, never committed; controllers implement them. springdoc 3.2.1 remains only as a test-scope dependency for an optional runtime drift test. A local spike by the user compiled this on Boot 4.2.0 and passed five MockMvc tests; plan 01-01 verifies the gaps the spike left open (Problem Details for validation errors, Spring Security with generated interfaces, Spring Modulith with generated packages, a full-size spec with PagedModel and Reference, the `generateSupportingFiles` placement, the package names).
+- The D-16 fallback `springdoc.api-docs.version=openapi_3_0` no longer exists; the fallback is authoring the spec as OpenAPI 3.0.3. Pitfall 5 below is addressed by the spec author controlling nullability by hand (optional fields are simply not required, never typed nullable).
+- CI drift gate (D-12): spec validation, backend compile against the generated interfaces and conformance tests, then web and Kotlin client regeneration compiles. There is no regenerate-and-diff of the contract.
+- Unchanged: the client side (`@hey-api/openapi-ts`, OpenAPI Generator `kotlin` `multiplatform`), the spike results for Keycloak, Modulith and the web and Kotlin generators, and every non-contract finding.
+
 <user_constraints>
 ## User Constraints (from CONTEXT.md)
 
@@ -500,7 +510,7 @@ Keep one manifest `index.json` listing every sampled receipt **including those w
 | Shared KMP | `kotlin.test`, Turbine, Ktor `MockEngine` (`kmp-testing-patterns`); `:shared` needs a `jvm()` target for local runs on Windows |
 | Config files | none yet (all Wave 0): `backend/pom.xml`, `web/vitest.config.ts`, `shared/build.gradle.kts` |
 | Quick run | backend `./mvnw -B -q test`; web `npm test`; shared `./gradlew :shared:jvmTest` |
-| Full suite | backend `./mvnw -B verify` (integration tests + contract export + JaCoCo check 80%); web `npm ci && npm run lint && npx tsc --noEmit && npm test -- --coverage && npm run build`; mobile `./gradlew :shared:jvmTest :androidApp-customer:assembleDebug :androidApp-shopper:assembleDebug` plus lint and Kover check 70%; iOS on macOS CI only |
+| Full suite | backend `./mvnw -B verify` (spec validation + generated-interface compile + integration tests + spec conformance and drift tests + JaCoCo check 80%); web `npm ci && npm run lint && npx tsc --noEmit && npm test -- --coverage && npm run build`; mobile `./gradlew :shared:jvmTest :androidApp-customer:assembleDebug :androidApp-shopper:assembleDebug` plus lint and Kover check 70%; iOS on macOS CI only |
 
 ### Phase Requirements -> Test Map
 | Req ID | Behavior | Test Type | Automated Command | File Exists? |
@@ -512,7 +522,7 @@ Keep one manifest `index.json` listing every sampled receipt **including those w
 | AUTH-01 | Web: role guard admits admin/company, refuses customer/shopper; profile shows name and role | Vitest component | `npm test -- role-guard` | no, Wave 0 |
 | AUTH-01 | Mobile: wrong-role token refused; claim parsing positive/negative | `kotlin.test` | `./gradlew :shared:jvmTest --tests "*RoleGate*"` | no, Wave 0 |
 | AUTH-01 | Real browser sign-in (email/password; Google) on web; real sign-in on a physical Android device | manual UAT | n/a (Google needs credentials; iOS not run) | manual |
-| FND-01 | Contract exported, version equals Maven version, no `amount`/`percentage` placeholders yet; contract file current | integration + CI diff | `./mvnw -B verify && git diff --exit-code contract/` | no, Wave 0 |
+| FND-01 | Hand-written spec is valid, `info.version` equals Maven version, no `amount`/`percentage` placeholders yet; the backend compiles against the interfaces generated from it and the runtime does not drift from it (spec-first amendment) | spec validation + generated-interface compile + conformance and drift tests | `./mvnw -B verify && git status --porcelain -- contract/` (must print nothing) | no, Wave 0 |
 | FND-01 | TS client generates and typechecks from the committed contract | CLI | `npm run generate && npx tsc --noEmit` | no, Wave 0 |
 | FND-01 | Kotlin client generates and compiles (JVM/Android); iOS link on macOS | Gradle | `./gradlew :shared:compileKotlinJvm` ; macOS: `:shared:linkDebugFrameworkIosSimulatorArm64` | no, Wave 0 |
 | FND-01 | Config only from env: `git grep` finds no secret/host in the change; app starts with only env vars | CI grep + startup IT | `git grep -nE "(secret\|password)\s*[:=]" -- ':!*.md'` reviewed, plus readiness test | no, Wave 0 |
@@ -530,7 +540,7 @@ Both positive and negative cases are required per behavior (project rule).
 
 ### Wave 0 Gaps
 - [ ] Wrappers: `mvnw` (`mvn wrapper:wrapper`), `gradlew` (9.9.3), `.nvmrc`
-- [ ] `backend/` skeleton + `ContractExportTest`, `RoleMatrixIT`, `JwtValidationIT`, `IdentityAdminIT` (Keycloak Testcontainer using `deploy/keycloak/myaward-realm.json`), `ModulithStructureTest`
+- [ ] `backend/` skeleton + `ContractSpecTest`, `ContractDriftTest` (spec-first amendment, replacing the former `ContractExportTest`), `GeneratedContractIT`, `RoleMatrixIT`, `JwtValidationIT`, `IdentityAdminIT` (Keycloak Testcontainer using `deploy/keycloak/myaward-realm.json`), `ModulithStructureTest`
 - [ ] `web/` skeleton: Vitest config, coverage thresholds, ESLint/Prettier, Playwright config
 - [ ] `shared/` with `jvm()` target, Kover config, test fixtures/fakes (`FakeTokenStore`, `FakeQrScanner`, Ktor `MockEngine`)
 - [ ] `deploy/docker-compose.yml` (Postgres 18, Keycloak 26.8.2 with realm mounted and `KC_HEALTH_ENABLED=true`, optional backend/web)

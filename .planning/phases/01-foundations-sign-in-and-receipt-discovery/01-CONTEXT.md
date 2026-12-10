@@ -38,6 +38,7 @@ Every role signs in on the surface it will use (Admin and Company on web; Shoppe
 
 ### Spikes
 - **D-16:** The two spikes named in the roadmap (Spring Modulith on Boot 4.2; Kotlin generator against the OpenAPI 3.1 contract) are first tasks of their stack's plan, with fallbacks pre-chosen: hand-rolled outbox with `@Scheduled`; `springdoc.api-docs.version=openapi_3_0`. Also verify kmp-oidc 0.18.4 against Kotlin 2.4.21, with AppAuth as the fallback.
+  - *Amended 2026-12-10 by user: contract is spec-first; the openapi_3_0 fallback becomes authoring the spec as 3.0.3.* `contract/openapi.json` is hand-written and is the source of truth; the backend generates its Spring interfaces and DTOs from it with the OpenAPI Generator Maven plugin 7.28.0 and no longer exports it from springdoc. The same amendment supersedes the wording "backend-generated" (Phase Boundary) and "Backend generates `contract/openapi.json`" (Integration Points), and D-12's drift job ("regenerate and diff") becomes: spec validation, backend compile against the generated interfaces, and client regeneration compiles. The decision itself (two spikes, pre-chosen fallbacks) stands.
 
 ### Claude's Discretion
 - Exact module and package names inside the template layout, CI job naming and caching, Compose stack composition, profile screen layout, and the format of the receipt-format document.
@@ -75,7 +76,7 @@ Every role signs in on the surface it will use (Admin and Company on web; Shoppe
 - Template rules apply: No-Lombok, constructor injection, Flyway, Problem Details, generated code never hand-edited, version catalog for Gradle.
 
 ### Integration Points
-- Backend generates `contract/openapi.json`; web (`@hey-api/openapi-ts`) and Kotlin clients are generated from it; Keycloak realm file lives in `deploy/`.
+- `contract/openapi.json` is hand-written (spec-first, amended 2026-12-10); the backend generates interfaces and DTOs from it; web (`@hey-api/openapi-ts`) and Kotlin clients are generated from it; Keycloak realm file lives in `deploy/`.
 
 </code_context>
 

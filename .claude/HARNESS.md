@@ -60,7 +60,7 @@ Loading every stack's conventions into the planner costs context; if it is too h
 
 ## Planning guidance for GSD phases in this project
 
-- Phases are vertical slices that end in something verifiable (an endpoint plus its client screen), but tasks inside a phase are ordered: backend and contract, then clients (web and mobile can run in parallel after the contract is fixed).
+- Phases are vertical slices that end in something verifiable (an endpoint plus its client screen), but tasks inside a phase are ordered: the spec edit first, then the backend regenerated from it, then clients (web and mobile can run in parallel after the spec is fixed).
 - Each task names its stack, files, and verify command (`./mvnw verify`, `npm test`, `./gradlew :shared:allTests`). iOS verification is a CI task, not a local one on this machine.
 - UI phases: use `/gsd-ui-phase` for the design contract; web is audited with `/gsd-ui-review`. For mobile screens the `UI-SPEC.md` is the contract the `kmp-engineer` follows.
 - Use specialist reviewers (`spring-code-reviewer`, `kmp-code-reviewer`, `web-code-reviewer`) for on-demand review in chat; use `/gsd-code-review` for the recorded phase review.

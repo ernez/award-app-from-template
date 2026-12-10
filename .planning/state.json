@@ -1,0 +1,43 @@
+{
+  "contract": "1.0.0",
+  "flavor": "core",
+  "milestone": null,
+  "phases": [
+    {
+      "number": "1",
+      "name": "Foundations, Sign-in and Receipt Discovery",
+      "status": "pending"
+    },
+    {
+      "number": "2",
+      "name": "Company Onboarding and Tenancy",
+      "status": "pending"
+    },
+    {
+      "number": "3",
+      "name": "Earn Points from a Real Receipt",
+      "status": "pending"
+    },
+    {
+      "number": "4",
+      "name": "Fraud Guardrails and Review Queues",
+      "status": "pending"
+    },
+    {
+      "number": "5",
+      "name": "Alerts, Disputes and Vesting",
+      "status": "pending"
+    },
+    {
+      "number": "6",
+      "name": "Redemption, Analytics and Privacy",
+      "status": "pending"
+    }
+  ],
+  "next": {
+    "command": "/gsd-progress --next",
+    "label": "Advance to the next step",
+    "reason": "Phase 1 of 6 · 0% · executing"
+  },
+  "updated_at": "2026-12-08T21:56:28.857Z"
+}
