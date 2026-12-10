@@ -199,7 +199,7 @@ Load detailed patterns based on context:
 | Topic | Reference | When to Load |
 |-------|-----------|-------------|
 | Web/REST | `references/web.md` | Controllers, paged lists, validation, PUT and `version`, Problem Details (RFC 9457) with `errors[]` |
-| API built for a UI | `references/ui-contract.md` | Only when a UI or generated client consumes the OpenAPI contract (see `spring-conventions`): `/api`, springdoc 3 contract export, error codes, filters, relations, Keycloak, "Connect a UI", deployment with the UI |
+| API built for a UI | `references/ui-contract.md` | Only when a UI or generated client consumes the OpenAPI contract (see `spring-conventions`): `/api`, the spec-first contract (hand-written `contract/openapi.json`, Spring interfaces and DTOs generated from it), error codes, filters, relations, Keycloak, "Connect a UI", deployment with the UI |
 | Data Access | `references/data.md` | JPA, repositories, transactions, queries, Flyway migrations |
 | Security | `references/security.md` | Spring Security 7, OAuth2, JWT, auth |
 | Cloud/Config | `references/cloud.md` | Config server, discovery, retry/concurrency limit, virtual threads, HTTP interfaces, GraalVM native, OTLP tracing |
@@ -230,7 +230,7 @@ Load detailed patterns based on context:
 - Hardcode URLs, credentials, environment values
 - Use `ddl-auto: update`/`create` outside tests, or edit an already-applied migration
 - Return `Page`/`PageImpl` from a controller, or put `@EnableSpringDataWebSupport` on the application class (`@WebMvcTest` registers it twice)
-- Put `@ApiResponse` on controller methods (springdoc 3 then drops the success response; use an `OpenApiCustomizer`)
+- Put `@ApiResponse` on controller methods of a code-first springdoc API without a contract file (springdoc 3 then drops the success response; use an `OpenApiCustomizer`); in a spec-first API responses live in the spec
 - Return an exception's message from the catch-all handler
 
 ### Spring Boot 4 / Spring Data 4 Notes

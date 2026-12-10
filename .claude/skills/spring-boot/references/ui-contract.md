@@ -4,137 +4,131 @@ Rules for an API whose web UI (or other client) is **generated from its OpenAPI 
 
 **When it applies** (see the `spring-conventions` skill, "REST API Built for a UI"): the user says the API backs a UI or generated clients; the project's `CLAUDE.md` / `AGENTS.md` names a UI; or the repo has `contract/openapi.json`, `docs/API-CONTRACT.md` or `docs/DEPLOY-CONVENTION.md`. The project's copies of these documents (taken unchanged from the UI template, never edited in the API repo) win over this file: `docs/API-CONTRACT.md` for the contract, `docs/DEPLOY-CONVENTION.md` for the deployment (section 11). A plain API does not load this file.
 
-**Monorepo and other clients.** In a monorepo the API is the `backend/` module: `contract/openapi.json` and `deploy/` stay at the repository root, so the contract-export test writes `../contract/openapi.json`: set the system property `contract.file` to it in the Surefire/Failsafe `systemPropertyVariables` (the test reads it with the single-repo default `contract/openapi.json`), and CI checks that path. The contract may have more than one consumer: the web SPA and Kotlin Multiplatform mobile clients. Rules for the non-browser clients (absolute base URL, a separate public OIDC client with custom-scheme redirect, error-code mapping, contract-change flow across clients) live in the `api-contract-sync` skill; nothing in this file may be relaxed for them, and a contract change is not done until every client regenerates from it.
+**Monorepo and other clients.** In a monorepo the API is the `backend/` module: `contract/openapi.json` and `deploy/` stay at the repository root: the spec stays at `contract/openapi.json`, the generator plugin's `inputSpec` is `${project.basedir}/../contract/openapi.json`, the optional drift-check test reads the spec path from the `contract.file` system property (default `contract/openapi.json`) and never writes it, and CI checks that path. The contract may have more than one consumer: the web SPA and Kotlin Multiplatform mobile clients. Rules for the non-browser clients (absolute base URL, a separate public OIDC client with custom-scheme redirect, error-code mapping, contract-change flow across clients) live in the `api-contract-sync` skill; nothing in this file may be relaxed for them, and a contract change is not done until every client regenerates from it.
 
 Examples use a resource `Person` (tag `Persons`, path `/api/persons`, realm `person`) and a `Task` with an optional `assignee` (a Person). Replace them with your resources.
 
 ## 1. Endpoints
 
 - Base path `/api` (not `/api/v1`). The UI calls relative URLs and production serves UI and API from one origin: **no CORS configuration**.
-- Five operations per resource; the method names become the operationIds and the names of the UI's generated hooks:
+- Five operations per resource; the `operationId`s in the spec become the generated interface method names and the names of the UI's generated hooks, and controllers override them:
 
-  | Method and path | Controller method | Success |
+  | Method and path | operationId (generated method) | Success |
   |---|---|---|
   | `GET /api/persons` | `listPersons` | 200 `PagedModel` |
   | `GET /api/persons/{id}` | `getPerson` | 200 record |
-  | `POST /api/persons` | `createPerson` | 201 record, `@ResponseStatus(HttpStatus.CREATED)` |
+  | `POST /api/persons` | `createPerson` | 201 record |
   | `PUT /api/persons/{id}` | `updatePerson` | 200 record |
-  | `DELETE /api/persons/{id}` | `deletePerson` | 204, `@ResponseStatus(HttpStatus.NO_CONTENT)` |
+  | `DELETE /api/persons/{id}` | `deletePerson` | 204 |
 
-- `{id}` is `Long` (`int64`). One `@Tag(name = "Persons")` per controller; `@SecurityRequirement(name = "bearer")`.
-- Schemas per direction: `PersonResponse`, `PersonCreateRequest`, `PersonUpdateRequest`. Entities never appear.
+  Status codes are declared in the spec; the controller returns them in the `ResponseEntity`.
 
-## 2. OpenAPI Contract (springdoc 3)
+- `{id}` is `integer`/`int64` in the spec, generated as `Long`. One tag per resource (`Persons`), which with `useTags` yields one generated `PersonsApi` interface. The `bearer` HTTP/JWT scheme is declared in `components.securitySchemes` and required per operation in the spec.
+- Schemas per direction: `PersonResponse`, `PersonCreateRequest`, `PersonUpdateRequest`, spec schemas generated into DTOs. Entities never appear.
+
+## 2. OpenAPI Contract (spec-first)
+
+`contract/openapi.json` is hand-written, committed, and the source of truth for the backend and every client. Nothing generates it from controllers. The backend generates its Spring interfaces and DTOs from it; springdoc is not the contract source and may remain only for an optional drift-check test (section "Lint, CI and the optional drift check" below) and/or Swagger UI.
+
+Add `spring-boot-maven-plugin` with the `build-info` goal (`BuildProperties` and `/actuator/info` `build.version`, section 8) and `spring-boot-starter-validation` (the generated interfaces carry Jakarta Bean Validation annotations).
+
+### Generator wiring
 
 ```xml
-<dependency>
-    <groupId>org.springdoc</groupId>
-    <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
-    <version>${springdoc.version}</version> <!-- 3.x for Spring Boot 4 -->
-</dependency>
-<!-- spring-boot-maven-plugin with the build-info goal: BuildProperties and /actuator/info build.version -->
+<properties>
+    <openapi-generator.version>7.28.0</openapi-generator.version>
+</properties>
+
+<plugin>
+    <groupId>org.openapitools</groupId>
+    <artifactId>openapi-generator-maven-plugin</artifactId>
+    <version>${openapi-generator.version}</version>
+    <executions>
+        <execution>
+            <goals>
+                <goal>generate</goal>
+            </goals>
+            <configuration>
+                <inputSpec>${project.basedir}/../contract/openapi.json</inputSpec>
+                <generatorName>spring</generatorName>
+                <output>${project.build.directory}/generated-sources/openapi</output>
+                <apiPackage>pl.piomin.services.api</apiPackage>        <!-- per product, under the base package -->
+                <modelPackage>pl.piomin.services.api.model</modelPackage>
+                <generateSupportingFiles>false</generateSupportingFiles>
+                <configOptions>
+                    <interfaceOnly>true</interfaceOnly>
+                    <skipDefaultInterface>true</skipDefaultInterface>
+                    <openApiNullable>false</openApiNullable>
+                    <useBeanValidation>true</useBeanValidation>
+                    <useSpringBoot4>true</useSpringBoot4>
+                    <useJackson3>true</useJackson3>
+                    <useTags>true</useTags>
+                    <documentationProvider>none</documentationProvider>
+                    <annotationLibrary>none</annotationLibrary>
+                </configOptions>
+            </configuration>
+        </execution>
+    </executions>
+</plugin>
 ```
 
-```yaml
-springdoc:
-  default-produces-media-type: application/json   # otherwise success responses are */*
-  writer-with-default-pretty-printer: true
-  writer-with-order-by-keys: true                  # stable file, readable diffs
-```
+The output goes to `target/generated-sources`, which the plugin adds as a source root. It is never committed and never hand-edited.
 
-```java
-@Configuration
-@SecurityScheme(name = "bearer", type = SecuritySchemeType.HTTP, scheme = "bearer", bearerFormat = "JWT")
-public class OpenApiConfig {
+| Option | Why |
+|--------|-----|
+| `interfaceOnly=true` | Controllers implement the generated `XxxApi` interfaces. Never leave it off: the spike showed it emits a broken stub controller |
+| `skipDefaultInterface=true` | No default method bodies that answer 501; a missing implementation is a compile error |
+| `openApiNullable=false` | No `JsonNullable` wrappers (optional fields are plain types, section 4) |
+| `useBeanValidation=true` | Spec constraints become Jakarta annotations (`@NotNull`, `@Size`, `@Pattern`, `@Valid`) |
+| `useSpringBoot4=true`, `useJackson3=true` | Boot 4 packages and `tools.jackson`, not `com.fasterxml.jackson` |
+| `useTags=true` | One `XxxApi` interface per tag, one per resource |
+| `documentationProvider=none`, `annotationLibrary=none` | Generated code carries no springdoc or swagger annotations |
+| `generateSupportingFiles=false` | No sample application, pom or configuration classes next to the generated sources |
 
-    /** Resources other records point to; deleting them returns 409 {@code in-use} while referenced. */
-    private static final Set<String> REFERENCED_PATHS = Set.of("/api/persons/{id}");
+### Controllers and generated code
 
-    /** The contract version is the Maven project version; the server URL is relative, so the file is stable. */
-    @Bean
-    OpenAPI openApi(BuildProperties build) {
-        return new OpenAPI().info(new Info().title("Person API").version(build.getVersion()))
-                .servers(List.of(new Server().url("/")));
-    }
+A controller is a `@RestController` that implements the generated `XxxApi`; mapping, validation and parameter annotations come from the interface, and the controller delegates to the service. To change a signature or a DTO, change the spec. Renaming an operationId or a property breaks the build on purpose: the compile errors are the migration list.
 
-    /**
-     * Problem Details error responses by convention: 400 and 409 on POST/PUT, 400 on list GETs, 404 on {id} paths,
-     * 409 on DELETE of a referenced resource. @ApiResponse on methods would drop the generated success response.
-     */
-    @Bean
-    OpenApiCustomizer problemResponses() {
-        return openApi -> {
-            openApi.getComponents().getSchemas().putAll(ModelConverters.getInstance(true).readAll(Problem.class));
-            openApi.getPaths().forEach((path, item) -> item.readOperationsMap().forEach((method, operation) -> {
-                if (method == HttpMethod.POST || method == HttpMethod.PUT) {
-                    addProblem(operation, "400", "Invalid request; field errors in `errors` (code `not-found` for an unknown reference)");
-                    addProblem(operation, "409", "Value already in use (`errors` with code `unique`) or stale `version` (no `errors`)");
-                }
-                if (method == HttpMethod.GET && !path.contains("{id}")) {
-                    addProblem(operation, "400", "Invalid filter (field errors in `errors`) or sort");
-                }
-                if (path.contains("{id}")) {
-                    addProblem(operation, "404", "Not found");
-                }
-                if (method == HttpMethod.DELETE && REFERENCED_PATHS.contains(path)) {
-                    addProblem(operation, "409", "Still referenced by other records (`errors` with code `in-use`, no `field`)");
-                }
-            }));
-        };
-    }
+### Schema rules
 
-    private static void addProblem(Operation operation, String status, String description) {
-        Schema<?> problem = new Schema<>().$ref("#/components/schemas/Problem");
-        operation.getResponses().addApiResponse(status, new ApiResponse().description(description)
-                .content(new Content().addMediaType("application/problem+json", new MediaType().schema(problem))));
-    }
-}
-```
-
-Schema rules (the UI generates TypeScript types and Zod validation from them):
+The UI generates TypeScript types and Zod validation from the same spec.
 
 | Rule | How |
 |------|-----|
-| Always-present response fields are required (at least `id`, `version`) | `@Schema(requiredMode = REQUIRED)` |
-| Server-set fields only in responses | `createdAt`/`updatedAt` as `Instant` (`@CreationTimestamp`/`@UpdateTimestamp`), `@Schema(accessMode = READ_ONLY)` |
-| Enums | `UPPER_CASE` Java enum constants → `type: string, enum: [...]`; the UI shows translated labels |
-| Dates | `LocalDate` → `format: date`, `Instant` → `format: date-time` |
-| Required text | `@NotBlank @Size(min = 1, max = N)`: `@Size(max = N)` alone overwrites the `minLength: 1` of `@NotBlank` with `0`, and `@Schema(minLength = 1)` does not win |
-| Patterns | `@Pattern` must be a valid JavaScript regex (the UI runs `new RegExp`): no `(?s)`, `(?i)`, possessive quantifiers, atomic groups, `\A`, `\Z`, `\z`, `\p{javaLowerCase}` |
-| A rule Bean Validation cannot express | Custom constraint + matching `@Schema` keyword (e.g. `@MultipleOf("0.5")` with `@Schema(multipleOf = 0.5)`) + the same DB `CHECK` |
-| Field with a default | `@Schema(defaultValue = "AVAILABLE")` in the request, the entity setter maps null to it (`Objects.requireNonNullElse`), the migration has the same `DEFAULT` |
-| Version | `info.version` from `BuildProperties`; every contract change bumps the project version, a breaking change bumps MAJOR |
+| Always-present response fields are required (at least `id`, `version`) | listed in the schema's `required` |
+| Server-set fields only in responses | `createdAt`/`updatedAt` as `type: string, format: date-time` with `readOnly: true` |
+| Enums | `type: string, enum: [...]` with `UPPER_CASE` values; the UI shows translated labels |
+| Dates | `format: date` and `format: date-time` |
+| Required text | in `required` with `minLength: 1` and `maxLength: N` |
+| Patterns | `pattern` must compile as JavaScript (the UI runs `new RegExp`) and as Java (the generator emits `@Pattern`): no `(?s)`, `(?i)`, possessive quantifiers, atomic groups, `\A`, `\Z`, `\z`, `\p{javaLowerCase}` |
+| A rule the spec keywords cannot express | a `description`, enforcement in the service with a test, and the same DB `CHECK`; when a keyword exists (for example `multipleOf: 0.5`), check whether the generator emits a matching annotation and otherwise enforce it in the service |
+| Field with a default | `default:` on the request property, the entity setter maps null to it (`Objects.requireNonNullElse`), the migration has the same `DEFAULT` |
+| Version | `info.version` equals the Maven project version, asserted by a test; every contract change bumps it, a breaking change bumps MAJOR |
 
-springdoc 3 pitfalls:
-- Any `@ApiResponse` on a controller method (also through a meta-annotation) replaces the generated responses and the success response disappears; that is why errors are added in the `OpenApiCustomizer`.
-- Manually registered schemas need `ModelConverters.getInstance(true)` (OpenAPI 3.1), or `"type": "object"` is missing.
-- The success status comes from `@ResponseStatus`, not from the returned `ResponseEntity`: a create without `@ResponseStatus(CREATED)` is documented as 200.
-- `Pageable` and filter records without `@ParameterObject` are documented as one object parameter.
-- Without a fixed `servers` URL, a contract exported from a `RANDOM_PORT` test contains the random port and changes on every build.
+### Spec-first pitfalls
 
-**Export and CI.** An integration test writes `contract/openapi.json` on every `mvn clean verify`, first writing and then asserting, so a failing assertion still leaves the file to inspect:
+- Do not leave `interfaceOnly` off (broken stub controller).
+- `servers` is a fixed relative `/` entry, so the file has no host or port.
+- Error responses are written into the spec by hand, with the convention that used to live in a code customizer: Problem Details (`application/problem+json`, referencing schema `Problem`): 400 and 409 on POST/PUT, 400 on list GETs, 404 on `{id}` paths, 409 `in-use` on DELETE of a referenced resource.
+- Success statuses (201 create, 204 delete) are declared in the spec.
 
-```java
-@Test
-void exportOpenApiContract() throws Exception {
-    String json = restTestClient.get().uri("/v3/api-docs").exchange()
-            .expectStatus().isOk()
-            .expectBody(String.class).returnResult().getResponseBody();
-    Path file = Path.of(System.getProperty("contract.file", "contract/openapi.json"));
-    Files.createDirectories(file.getParent());
-    Files.writeString(file, json + System.lineSeparator());
+### Lint, CI and the optional drift check
 
-    DocumentContext contract = JsonPath.parse(json);
-    assertThat(contract.read("$.info.version", String.class)).isEqualTo(buildProperties.getVersion());
-    assertThat(contract.read("$.paths['/api/persons'].post.operationId", String.class)).isEqualTo("createPerson");
-    assertThat(contract.read("$.paths['/api/persons'].post.responses", Map.class)).containsKey("201");
-    assertThat(contract.read("$.components.schemas.PersonCreateRequest.properties.firstName.minLength", Integer.class))
-            .isEqualTo(1);
-    assertThat(contract.read("$.components.schemas.PersonResponse.required", List.class)).contains("id", "version");
-}
-```
+- CI validates the spec on every `contract/**` change: generator `validate` (CLI, or the Maven plugin's `validate` goal) or Spectral. The `generate` goal also fails on an invalid spec unless `skipValidateSpec` is set, which must never be set. `mvn -B verify` regenerates and compiles the backend.
+- Optional: if springdoc is kept, a drift-check test compares `/v3/api-docs` with the spec on paths, methods, operationIds, response codes and `info.version`. It never writes the file, and it needs the Testcontainers context: without Docker/Podman it is skipped, so check the report shows it ran.
 
-`SecurityConfig` permits `/v3/api-docs/**`. CI fails when the committed contract is out of date (`mvn -B verify`, then `test -z "$(git status --porcelain contract/)"`). The test needs Testcontainers: without Docker/Podman it is skipped and the contract is not regenerated.
+### Spike evidence
+
+Local spike on Boot 4.2.0 with OpenAPI Generator 7.28.0 (`spring` generator, options above): the output compiled, 5 MockMvc tests passed (positive and negative bean validation), and renaming an operationId broke the build as intended.
+
+### Not verified by the spike
+
+Unverified; verify in the first backend phase and record the result here:
+
+- RFC 9457 Problem Details mapping of validation errors: the `ApiExceptionHandler` turning generated bean validation failures into `errors[{field, code, message}]` with the fixed codes of section 3.
+- Spring Security with the generated interfaces.
+- Spring Modulith with the generated packages.
+- A full-size spec (PagedModel, Reference and Problem Details schemas), including how `page`, `size` and `sort` reach the service as a `Pageable`.
 
 ## 3. Errors
 
@@ -153,7 +147,7 @@ RFC 9457 Problem Details (`application/problem+json`, schema `Problem` with `sta
   | `not-found` | unknown `<relation>Id` in a request (400) |
   | `in-use` | delete of a record that is still referenced (409, no `field`) |
 
-  List them in `@Schema(allowableValues = ...)` on `FieldError.code`. A new code is a contract change: add it to the mapping, the enum, the README and the tests, and tell the UI team (it needs a translation).
+  List them as the `enum` of `FieldError.code` in the spec. A new code is a contract change: add it to the mapping, the enum, the README and the tests, and tell the UI team (it needs a translation).
 - `message` is an English fallback only. `field` is absent only for record-level errors (`in-use`).
 - Status codes the UI handles: 400 (field errors on the form), 401 (re-login), 403 ("no access"), 404 ("not found" page), **409 with `errors`** (field conflict, e.g. `unique`, or `in-use`), **409 without `errors`** (stale `version`: the UI offers a reload). Never return a stale-version 409 with `errors`.
 
@@ -190,11 +184,7 @@ private static ErrorResponseException problem(HttpStatus status, String detail, 
 
 ```java
 /** Optional list filters, combined with AND. */
-public record TaskFilter(
-        @Parameter(description = "Case-insensitive search in title and description") String q,
-        @Parameter(description = "Done or open tasks") Boolean done,
-        @Parameter(description = "Exact priority") TaskPriority priority,
-        @Parameter(description = "Id of the assigned person") Long assigneeId) {
+public record TaskFilter(String q, Boolean done, TaskPriority priority, Long assigneeId) {
 
     public Specification<Task> toSpecification() {
         List<Specification<Task>> specs = new ArrayList<>();
@@ -213,32 +203,19 @@ public record TaskFilter(
         return Specification.allOf(specs);
     }
 }
-
-// Controller
-@GetMapping
-public PagedModel<TaskResponse> listTasks(@ParameterObject @Valid TaskFilter filter, @ParameterObject Pageable pageable) {
-    return new PagedModel<>(taskService.list(filter.toSpecification(), pageable));
-}
 ```
+
+The spec declares each filter and `page`, `size`, `sort` as separate typed query parameters (with their descriptions); the generated `listTasks` method receives them as individual arguments, from which the controller builds the `TaskFilter` and the `Pageable`.
 
 ## 6. Relations
 
 - **Requests** reference a related record by id: `<relation>Id` (e.g. `assigneeId`), not required when the relation is optional and a plain `int64` (no nullable type): it is cleared like any optional field (section 4). An unknown id returns 400 with a field error on `<relation>Id`, code `not-found`.
 - **Responses** embed a summary `<relation>: {id, label}` (both required), where `label` is the display name, so a list never needs one request per row:
 
-  ```java
-  /** Summary of a related record embedded in a response. */
-  public record Reference(@Schema(requiredMode = REQUIRED) Long id,
-                          @Schema(requiredMode = REQUIRED, description = "Display name") String label) {
-
-      public static Reference of(Person p) {
-          return p == null ? null : new Reference(p.getId(), p.getDisplayName());
-      }
-  }
-  ```
+  `Reference {id, label}` is a schema in the spec (both fields required) and a backend mapper builds the generated class from an entity (a null relation stays null).
 
 - **Filter** on a relation: `<relation>Id` (the UI lists "tasks of this person" with it).
-- **Delete** of a record that is still referenced: count the references and throw `inUse(...)` (409, `errors: [{code: "in-use", message}]`, no `field`); never cascade. The foreign key is `ON DELETE RESTRICT` as a backstop. Add the path to `REFERENCED_PATHS`.
+- **Delete** of a record that is still referenced: count the references and throw `inUse(...)` (409, `errors: [{code: "in-use", message}]`, no `field`); never cascade. The foreign key is `ON DELETE RESTRICT` as a backstop. Declare the 409 `in-use` response on that DELETE operation in the spec.
 - **Loading:** `@EntityGraph(attributePaths = "assignee")` on the repository's `findAll(Specification, Pageable)` and `findById` (`open-in-view` is off). Writes are `@Transactional` and map the response inside the transaction (`jpa-patterns`, "Writing a Record with a Relation").
 - **Tests:** none → A, A → B and A → none, unknown id (400 `not-found`) and delete in use (409 `in-use`), in integration tests against the real database.
 
@@ -261,7 +238,7 @@ The UI logs in against a Keycloak realm with Authorization Code + PKCE, and its 
 SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
     return http
             .authorizeHttpRequests(auth -> auth
-                    .requestMatchers("/actuator/health/**", "/actuator/info", "/v3/api-docs/**").permitAll()
+                    .requestMatchers("/actuator/health/**", "/actuator/info").permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/**").hasAnyRole(VIEWER, EDITOR)
                     .requestMatchers("/api/**").hasRole(EDITOR)
                     .anyRequest().authenticated())
@@ -284,6 +261,8 @@ private static JwtAuthenticationConverter realmRoles() {
     return converter;
 }
 ```
+
+`/v3/api-docs/**` and the Swagger UI paths are permitted only if the optional springdoc drift check or Swagger UI is kept.
 
 The JWT is validated with `spring.security.oauth2.resourceserver.jwt.jwk-set-uri: ${JWK_SET_URI:http://localhost:8080/realms/<realm>/protocol/openid-connect/certs}`. In a cluster the Deployment builds `JWK_SET_URI` from the ConfigMap keys `KEYCLOAK_URL` (`http://keycloak:8080`) and `REALM`: `value: $(KEYCLOAK_URL)/realms/$(REALM)/protocol/openid-connect/certs`. It points inside the cluster. Do not derive it from the issuer: the issuer is the public UI host, which the API pod may not reach. When the API also checks `iss`, the public issuer is a single value (`OIDC_ISSUER`) set in the environment overlay, never in `base`.
 
@@ -333,11 +312,11 @@ public `/actuator/health` (components) and `/actuator/info` (`build.version`).
 
 ## 10. Build Order and Definition of Done
 
-Build order for a new API: copy `docs/API-CONTRACT.md` and `docs/DEPLOY-CONVENTION.md` from the UI template unchanged (crud-ui-blueprint's `docs/API-KICKSTART.md` also hands over a `CLAUDE.md` template); then the skeleton (`pom.xml` with `build-info` and actuator, `docker-compose.yml` with PostgreSQL and Keycloak and their healthchecks, `deploy/` as section 11 lays it out with `deploy/base/realm.json`, `skaffold.yaml`, `application.yml`, CI with the contract check and the overlay render), then the shared infrastructure (`SecurityConfig`, `OpenApiConfig`, `ApiExceptionHandler` with `Problem`/`FieldError`/`notFound`/`inUse`, `Reference`, the contract export test), then one resource at a time, referenced resources first (migration, entity, DTOs, filter, repository, service, controller, tests, README).
+Build order for a new API: copy `docs/API-CONTRACT.md` and `docs/DEPLOY-CONVENTION.md` from the UI template unchanged (crud-ui-blueprint's `docs/API-KICKSTART.md` also hands over a `CLAUDE.md` template); then the skeleton (`pom.xml` with `build-info` and actuator, `docker-compose.yml` with PostgreSQL and Keycloak and their healthchecks, `deploy/` as section 11 lays it out with `deploy/base/realm.json`, `skaffold.yaml`, `application.yml`, CI with the spec lint and the overlay render), then the spec skeleton (info, relative servers, `securitySchemes`, `Problem`/`FieldError`/`Reference` schemas) with the generator plugin wired, then the shared infrastructure (`SecurityConfig`, `ApiExceptionHandler` with `Problem`/`FieldError`/`notFound`/`inUse`, the optional drift-check test), then one resource at a time, referenced resources first (spec paths and schemas, migration, entity, filter, repository, service, controller implementing the generated interface, tests, README).
 
 Done means:
 1. `mvn clean verify` passes with the integration tests running, not skipped.
-2. `contract/openapi.json` is regenerated, its `info.version` bumped, and part of the change.
+2. `contract/openapi.json` is edited first, spec lint passes, `info.version` is bumped, and the backend compiles against the regenerated interfaces; the spec change is part of the change.
 3. Positive and negative tests; a relation change has an integration test.
 4. The local API was smoke-tested with a `client_credentials` token from `<realm>-api` and the smoke data deleted.
 5. README updated: changelog, API and error tables, "Connect a UI".
