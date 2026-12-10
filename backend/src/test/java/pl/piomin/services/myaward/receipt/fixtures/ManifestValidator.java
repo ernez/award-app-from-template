@@ -44,6 +44,16 @@ final class ManifestValidator {
         this.dir = dir;
     }
 
+    /** System property that overrides the corpus directory (test runs only). */
+    static final String DIR_PROPERTY = "receipt.corpus.dir";
+    /** The committed corpus, relative to {@code backend/} (the Surefire working directory). */
+    static final String DEFAULT_DIR = "src/test/resources/receipt-fixtures";
+
+    /** The corpus directory under test: {@code -Dreceipt.corpus.dir=...} or the committed default. */
+    static Path corpusDir() {
+        return Path.of(System.getProperty(DIR_PROPERTY, DEFAULT_DIR));
+    }
+
     static List<Violation> validate(Path corpusDir) {
         ManifestValidator validator = new ManifestValidator(corpusDir);
         validator.run();
