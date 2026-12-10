@@ -30,6 +30,7 @@ Rules for the mobile clients (Android and iOS) built with Kotlin Multiplatform a
 └── iosApp/                       # Xcode project (SwiftUI host calling the Compose entry point)
 ```
 
+- **This product uses two apps over one `shared/` module:** `composeApp-customer` and `composeApp-shopper` (Compose UI, thin), each with its own `androidApp-customer` / `androidApp-shopper` application module and `iosApp-customer` / `iosApp-shopper` Xcode project. The generated API client, auth and the `QrScanner` wrapper live in `shared/`; the single `composeApp/`, `androidApp/`, `iosApp/` of the tree above are read as the pair of modules per app.
 - Business logic in `commonMain`. Platform code only where an API truly differs, behind an interface, with the implementation in `androidMain` / `iosMain`.
 - Prefer **interfaces + dependency injection** over `expect`/`actual`. Use `expect`/`actual` only for small, stable platform primitives (platform name, secure-storage driver, file path), never for features or UI.
 - One feature = one package (`feature/orders/`) with `ui/` (composables), `presentation/` (state holder), `domain/` (use cases, models), `data/` (repository, mappers). Dependencies point inward: ui → presentation → domain ← data.

@@ -1,4 +1,12 @@
+* text=auto
 # The hand-written contract and the Maven wrapper script must keep LF line endings on every platform.
 contract/openapi.json text eol=lf
 backend/mvnw text eol=lf
 *.sh text eol=lf
+# Scripts and the contract keep LF on every platform (core.autocrlf=true on the Windows machine).
+*.mjs text eol=lf
+mvnw text eol=lf
+gradlew text eol=lf
+# Windows scripts keep CRLF.
+*.cmd text eol=crlf
+*.bat text eol=crlf
