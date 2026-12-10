@@ -208,9 +208,17 @@ public class KeycloakIdentityAdmin implements IdentityAdmin {
             return action.get();
         } catch (IdentityAdminException e) {
             throw e;
-        } catch (WebApplicationException e) {
-            throw new IdentityAdminException("Keycloak " + operation + " failed", e.getResponse().getStatus());
         } catch (RuntimeException e) {
+            // The client wraps an HTTP failure of the token call in a ProcessingException: look through the causes
+            // for the status, but copy neither a message nor the cause into the exception.
+            for (Throwable t = e; t != null; t = t.getCause()) {
+                if (t instanceof WebApplicationException web && web.getResponse() != null) {
+                    throw new IdentityAdminException("Keycloak " + operation + " failed", web.getResponse().getStatus());
+                }
+                if (t.getCause() == t) {
+                    break;
+                }
+            }
             throw new IdentityAdminException("Keycloak " + operation + " failed (" + e.getClass().getSimpleName() + ")");
         }
     }

@@ -142,7 +142,7 @@ class IdentityAdminIT {
                     .hasMessageNotContaining(wrongSecret)
                     .hasMessageNotContaining(KeycloakContainerConfig.backendClientSecret())
                     .hasNoCause()
-                    .satisfies(e -> assertThat(((IdentityAdminException) e).status()).isEqualTo(401));
+                    .satisfies(e -> assertThat(((IdentityAdminException) e).status()).as(e.getMessage()).isEqualTo(401));
             assertThat(adapter.toString()).doesNotContain(wrongSecret);
         } finally {
             adapter.close();
