@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 01
 current_phase_name: Foundations, Sign-in and Receipt Discovery
 status: executing
-stopped_at: Completed 01-04-PLAN.md
-last_updated: "2026-12-10T22:14:21.552Z"
+stopped_at: Completed 01-05-PLAN.md
+last_updated: "2026-12-10T22:21:07.585Z"
 last_activity: 2026-12-10
 last_activity_desc: Phase 01 execution started
-state_head: 16ee9e16a8e9c2f05bac40088922025eb8b4c95f
+state_head: 1347868b65bb1cfd8c1101ed5a5140bb7a28f577
 progress:
   total_phases: 6
   completed_phases: 0
   total_plans: 16
-  completed_plans: 3
+  completed_plans: 4
   percent: 0
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-12-08)
 ## Current Position
 
 Phase: 01 (Foundations, Sign-in and Receipt Discovery) — EXECUTING
-Plan: 4 of 16
+Plan: 5 of 16
 Status: Ready to execute
 Last activity: 2026-12-10 — Phase 01 execution started
 
@@ -59,6 +59,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase 01 P01 | 26 min | 3 tasks | 35 files |
 | Phase 01 P02 | 25 min | 3 tasks | 17 files |
 | Phase 01 P04 | interactive (checkpoint) | 2 tasks | 7 files |
+| Phase 01 P05 | 35 min | 3 tasks | 14 files |
 
 ## Accumulated Context
 
@@ -77,6 +78,8 @@ Recent decisions affecting current work:
 - [Phase 01]: Realm file carries no secret for myaward-backend; secret set after import via set-backend-secret.mjs — An unset ${MYAWARD_BACKEND_CLIENT_SECRET} placeholder stayed literal in Keycloak 26.8.2 and authenticated (HTTP 200) in smoke-unset-secret.mjs
 - [Phase 01]: Run deploy script tests with node --test "deploy/scripts/*.test.mjs" — Node 22 treats a directory argument as a module path
 - [Phase 01]: 01-04: web dependency set approved with overrides cross-spawn 7.1.2 and js-yaml 4.3.3; npm audit 0 vulnerabilities; engines.node >=22.22.2 (jsdom)
+- [Phase 01]: 01-05: realm backend secret set via master admin API after import in Keycloak tests (realm file has no secret)
+- [Phase 01]: 01-05: commons-io managed to 2.20.0 so Testcontainers file copy works beside keycloak-admin-client; own cookie jar in KeycloakTokenClient (JDK CookieManager drops Version=1 cookies on localhost)
 
 ### Pending Todos
 
@@ -103,6 +106,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-10T22:14:21.408Z
-Stopped at: Completed 01-04-PLAN.md
+Last session: 2026-12-10T22:21:07.448Z
+Stopped at: Completed 01-05-PLAN.md
 Resume file: None
