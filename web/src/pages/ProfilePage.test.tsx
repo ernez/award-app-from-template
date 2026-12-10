@@ -7,6 +7,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { userManager } from '../auth/userManager';
 import { ProfilePage } from './ProfilePage';
 
+const signoutRedirect = vi.hoisted(() => vi.fn());
+
+vi.mock('react-oidc-context', () => ({ useAuth: () => ({ signoutRedirect }) }));
+
 const SERVER_DETAIL = 'secret-server-detail-text';
 
 function json(status: number, body: unknown, contentType = 'application/json'): Response {
@@ -45,6 +49,7 @@ const validBody = {
 describe('ProfilePage', () => {
   afterEach(() => {
     vi.restoreAllMocks();
+    signoutRedirect.mockReset();
   });
 
   it('shows name, email and role for a 200 body', async () => {
@@ -54,6 +59,14 @@ describe('ProfilePage', () => {
     expect(await screen.findByText('Ada Admin')).toBeInTheDocument();
     expect(screen.getByText('ada@example.test')).toBeInTheDocument();
     expect(screen.getByText('Administrator')).toBeInTheDocument();
+  });
+
+  it('signs out through the identity provider, also while the profile failed to load', async () => {
+    stubFetch(new Response(null, { status: 500 }));
+    renderPage();
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Sign out' }));
+    expect(signoutRedirect).toHaveBeenCalledTimes(1);
   });
 
   it('shows the loading state first', () => {

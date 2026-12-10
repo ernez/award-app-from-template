@@ -1,7 +1,8 @@
 {
   "common": {
     "loading": "Loading...",
-    "retry": "Try again"
+    "retry": "Try again",
+    "signOut": "Sign out"
   },
   "signIn": {
     "title": "Sign in",
@@ -30,5 +31,15 @@
     "network": "The service could not be reached. Check your connection and try again.",
     "contract": "The service sent a response this console does not understand. Please try again later.",
     "unknown": "Something went wrong. Please try again."
+  },
+  "notAvailable": {
+    "title": "Not available",
+    "body": "This console is for Admin and Company accounts. Your account is not one of them.",
+    "signedInAs": "Signed in as {{name}}"
+  },
+  "language": {
+    "label": "Language",
+    "en": "English",
+    "bs": "Bosanski"
   }
 }
