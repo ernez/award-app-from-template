@@ -39,12 +39,12 @@ Decimal phases appear between their surrounding integers in numeric order.
   2. The backend generates `contract/openapi.json`, the web and Kotlin clients are generated from it, and CI builds and tests the backend, web, Android and shared code and runs the iOS build on a macOS runner; a contract change that breaks a client fails CI. All configuration comes from environment variables and no secret is committed.
   3. 30 to 50 real receipts from the pilot company are collected with their decoded QR payloads and fiscal device vendor and committed as parser test fixtures, and the mobile scanner reads them from paper on a physical Android device.
   4. The pilot receipt format is documented from the samples and a go/no-go decision is recorded: if the Federation receipts carry no parseable QR, the pilot location or company changes (for example to Republika Srpska) before Phase 3 is planned.
-**Plans**: 1/16 plans executed
+**Plans**: 2/16 plans executed
 
 Plans:
 **Wave 1**
 - [x] 01-01-PLAN.md — Backend core: hand-written contract/openapi.json to generated MeApi to GET /api/me to PostgreSQL, role matrix, Modulith spike, 80% gate (wave 1)
-- [ ] 01-02-PLAN.md — Project coordinates, Keycloak realm and local Compose identity stack, realm validation, repo hygiene (wave 1)
+- [x] 01-02-PLAN.md — Project coordinates, Keycloak realm and local Compose identity stack, realm validation, repo hygiene (wave 1)
 - [ ] 01-03-PLAN.md — Receipt discovery kit and the human prerequisites (pilot receipts, Google OAuth client) (wave 1)
 - [ ] 01-04-PLAN.md — Web dependency set, lockfile and the blocking human dependency review (wave 1)
 
@@ -157,7 +157,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Foundations, Sign-in and Receipt Discovery | 1/16 | In Progress | - |
+| 1. Foundations, Sign-in and Receipt Discovery | 2/16 | In Progress | - |
 | 2. Company Onboarding and Tenancy | 0/TBD | Not started | - |
 | 3. Earn Points from a Real Receipt | 0/TBD | Not started | - |
 | 4. Fraud Guardrails and Review Queues | 0/TBD | Not started | - |

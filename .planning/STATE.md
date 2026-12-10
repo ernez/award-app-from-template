@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 01
 current_phase_name: Foundations, Sign-in and Receipt Discovery
 status: executing
-stopped_at: Completed 01-01-PLAN.md
-last_updated: "2026-12-10T21:29:25.322Z"
+stopped_at: Completed 01-02-PLAN.md
+last_updated: "2026-12-10T21:42:49.767Z"
 last_activity: 2026-12-10
 last_activity_desc: Phase 01 execution started
-state_head: ec1617dcd1dbb9d29f16b4ff3d373956ee1dabe7
+state_head: b6328ae53122e410ce7fd9b3c5e001e4f0c894ea
 progress:
   total_phases: 6
   completed_phases: 0
   total_plans: 16
-  completed_plans: 1
+  completed_plans: 2
   percent: 0
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-12-08)
 ## Current Position
 
 Phase: 01 (Foundations, Sign-in and Receipt Discovery) — EXECUTING
-Plan: 2 of 16
+Plan: 3 of 16
 Status: Ready to execute
 Last activity: 2026-12-10 — Phase 01 execution started
 
@@ -57,6 +57,7 @@ Progress: [░░░░░░░░░░] 0%
 | Plan | Duration | Tasks | Files |
 |------|----------|-------|-------|
 | Phase 01 P01 | 26 min | 3 tasks | 35 files |
+| Phase 01 P02 | 25 min | 3 tasks | 17 files |
 
 ## Accumulated Context
 
@@ -72,6 +73,8 @@ Recent decisions affecting current work:
 - [Phase 01]: Spec-first backend: interfaceOnly interfaces generated into target/generated-sources, springdoc test scope only for the drift test
 - [Phase 01]: Validation errors map to the contract's generated FieldError.CodeEnum; ConstraintViolationException (query params), MethodArgumentNotValidException (body) and type mismatch all give Problem Details 400
 - [Phase 01]: Token issuer test properties via DynamicPropertyRegistrar bean so ITs share cached contexts
+- [Phase 01]: Realm file carries no secret for myaward-backend; secret set after import via set-backend-secret.mjs — An unset ${MYAWARD_BACKEND_CLIENT_SECRET} placeholder stayed literal in Keycloak 26.8.2 and authenticated (HTTP 200) in smoke-unset-secret.mjs
+- [Phase 01]: Run deploy script tests with node --test "deploy/scripts/*.test.mjs" — Node 22 treats a directory argument as a module path
 
 ### Pending Todos
 
@@ -98,6 +101,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-10T21:29:25.185Z
-Stopped at: Completed 01-01-PLAN.md
+Last session: 2026-12-10T21:42:49.631Z
+Stopped at: Completed 01-02-PLAN.md
 Resume file: None
