@@ -24,6 +24,18 @@ export function checkDependencies(pkg, lock) {
     }
   }
 
+  // Overrides replace transitive versions, so they must be exact too (a range would defeat the pin gate).
+  const checkOverrides = (map, path) => {
+    for (const [name, value] of Object.entries(map)) {
+      if (typeof value === 'object' && value !== null) {
+        checkOverrides(value, `${path}${name} > `);
+      } else if (!EXACT.test(value)) {
+        errors.push(`override ${path}${name} is "${value}"; an exact x.y.z version is required`);
+      }
+    }
+  };
+  checkOverrides(pkg.overrides ?? {}, '');
+
   const ts = pkg.devDependencies?.typescript ?? pkg.dependencies?.typescript;
   if (ts === undefined) {
     errors.push('typescript is not declared; version 6.0.x is required');

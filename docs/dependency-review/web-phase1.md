@@ -76,7 +76,7 @@ That is the only one. `ignore-scripts=true` in `web/.npmrc` stops it and any lif
 | js-yaml | high | 4.2.0 under @hey-api/json-schema-ref-parser (vulnerable range 4.0.0 - 4.3.1; v4-legacy tag is 4.3.3); a nested 4.3.3 is used by @eslint/eslintrc | Quadratic CPU consumption in merge keys and !!omap (GHSA-52cp-r559-cp3m, GHSA-5p4m-2wfm-xmqj, GHSA-2883-xcg3-v3hh) |
 | @hey-api/json-schema-ref-parser, @hey-api/shared, @hey-api/openapi-ts | high, critical, critical | 0.99.0 | Flagged only because they depend on the two packages above |
 
-Context: the generator runs on a developer machine or in CI against our own hand-written `contract/openapi.json`; it is not part of the shipped bundle. The suggested `npm audit fix --force` would downgrade @hey-api/openapi-ts to 0.97.0, which the research does not support (0.99.0 was exercised in the spike), so it was not applied. Options for the reviewer: accept the dev-only risk, or ask for an `overrides` entry in `web/package.json` pinning cross-spawn 7.1.2 and js-yaml 4.3.3 (not applied here and not tested against the generator; it would change the reviewed set).
+Context: the generator runs on a developer machine or in CI against our own hand-written `contract/openapi.json`; it is not part of the shipped bundle. The suggested `npm audit fix --force` would downgrade @hey-api/openapi-ts to 0.97.0, which the research does not support (0.99.0 was exercised in the spike), so it was not applied. The reviewer chose the `overrides` option (cross-spawn 7.1.2, js-yaml 4.3.3); see Decision below. The counts in this section describe the lockfile as first reviewed, before the overrides.
 
 ## Deliberately not installed
 
@@ -89,4 +89,25 @@ Context: the generator runs on a developer machine or in CI against our own hand
 
 ## Decision
 
-<!-- Reviewer: replace this comment with "approved" and the date, or list the packages to remove or replace. -->
+**approved with overrides** (2026-12-10), reviewer: the project owner (checkpoint reply "Approved with overrides").
+
+The reviewed dependency set (29 direct packages, exact pins, lockfile with integrity hashes, no installed `node_modules`) is approved as listed above, with the following override applied from the audit section.
+
+Overrides added to `web/package.json` (exact pins, enforced by `scripts/dependency-review.mjs`):
+
+| Package | Pinned to | Was resolved as | Reason |
+|---------|-----------|-----------------|--------|
+| cross-spawn | 7.1.2 | 7.0.6 | Fixes the Windows command/argument injection advisories (GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh, GHSA-w3gc-668g-rf8f) in the @hey-api/openapi-ts dev chain. |
+| js-yaml | 4.3.3 | 4.2.0 (plus a nested 4.3.3 under @eslint/eslintrc) | Fixes the quadratic CPU consumption advisories (GHSA-52cp-r559-cp3m, GHSA-5p4m-2wfm-xmqj, GHSA-2883-xcg3-v3hh). The nested duplicate under @eslint/eslintrc is now deduplicated into the single top-level 4.3.3. |
+
+The lockfile was regenerated with `npm install --package-lock-only --ignore-scripts`. Compared with the reviewed lockfile, only these entries changed: cross-spawn 7.0.6 to 7.1.2, js-yaml 4.2.0 to 4.3.3, and the removed nested `@eslint/eslintrc/node_modules/js-yaml` 4.3.3 (now shared). No other package version moved; the package count went from 326 to 325. The override was not exercised against the generator (nothing is installed in Phase 1); plan 01-07 or the first `npm run generate` will exercise it, and a break there is the signal to revisit.
+
+`npm audit` after the overrides: `found 0 vulnerabilities` (was 5: 2 high, 3 critical). `npm audit fix --force` was not used.
+
+Accepted deviations:
+
+- `engines.node` is `>=22.22.2` instead of the plan's `>=22.18.0`, because jsdom 31.1.0 requires it and `.npmrc` sets `engine-strict=true`.
+- The registry lists react and react-dom under `github.com/react/react` while the research audit records `facebook/react`; accepted as the same project (organisation rename), registry maintainers `fb` and `react-bot`.
+- The 9 "SUS too-new" and 5 "NEW (not in audit)" flags are accepted on the evidence shown (download counts, expected source organisations, no install scripts).
+- fsevents (optional, macOS-only install script) is accepted; it is inert under `ignore-scripts=true`.
+

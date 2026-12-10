@@ -83,3 +83,22 @@ test('negative: version differing from the lockfile root is drift', () => {
   const r = checkDependencies(pkg, lockWith(['react', 'typescript']));
   assert.ok(r.errors.some((e) => e.includes('lockfile drift')));
 });
+
+test('positive: exact overrides are accepted', () => {
+  const pkg = { ...base(), overrides: { 'cross-spawn': '7.1.2', 'js-yaml': '4.3.3' } };
+  assert.deepEqual(checkDependencies(pkg, lockWith(['react', 'typescript'])).errors, []);
+});
+
+test('negative: a ranged override is rejected', () => {
+  const pkg = { ...base(), overrides: { 'cross-spawn': '^7.1.2' } };
+  const r = checkDependencies(pkg, lockWith(['react', 'typescript']));
+  assert.equal(r.errors.length, 1);
+  assert.match(r.errors[0], /override cross-spawn is "\^7\.1\.2"/);
+});
+
+test('negative: a ranged override nested under a package is rejected', () => {
+  const pkg = { ...base(), overrides: { foo: { bar: '>=1.0.0' } } };
+  const r = checkDependencies(pkg, lockWith(['react', 'typescript']));
+  assert.equal(r.errors.length, 1);
+  assert.match(r.errors[0], /override foo > bar is ">=1\.0\.0"/);
+});
