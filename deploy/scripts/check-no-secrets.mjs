@@ -43,6 +43,16 @@ export const ALLOWED_VALUE_PREFIXES = [
 export const ALLOWED_LITERALS = [
   { path: 'web/src/auth/RoleGuard.test.tsx', value: 'not-a-jwt', reason: 'obviously fake token fixture in a unit test of the role guard' },
   { path: 'web/src/pages/ProfilePage.test.tsx', value: 'token-123', reason: 'obviously fake token fixture in a unit test of the profile page' },
+  {
+    path: 'shared/src/commonTest/kotlin/pl/piomin/services/myaward/shared/auth/OidcAuthClientTest.kt',
+    value: 'access-2',
+    reason: 'obviously fake access token in a mocked token endpoint response of a unit test',
+  },
+  {
+    path: 'shared/src/commonTest/kotlin/pl/piomin/services/myaward/shared/auth/OidcAuthClientTest.kt',
+    value: 'refresh-2',
+    reason: 'obviously fake rotated refresh token in a mocked token endpoint response of a unit test',
+  },
 ];
 
 // ---- forbidden tracked files ------------------------------------------------------------------------------------
