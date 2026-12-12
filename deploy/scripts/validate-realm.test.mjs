@@ -1,6 +1,7 @@
 // Mutation tests for validate-realm.mjs: the real realm file must pass, and every rule must bite.
 // Run: node --test deploy/scripts/
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { test } from 'node:test';
@@ -69,3 +70,35 @@ rejects('password policy shorter than the bootstrap rule', (r) => { r.passwordPo
 rejects('password policy without a length clause', (r) => { r.passwordPolicy = 'notUsername and notEmail'; }, /length\(n\)/);
 rejects('password policy allows the username', (r) => { r.passwordPolicy = 'length(12) and notEmail'; }, /notUsername/);
 rejects('password policy allows the email', (r) => { r.passwordPolicy = 'length(12) and notUsername'; }, /notEmail/);
+
+// ---- production profile (review WR-03) --------------------------------------------------------------------------
+const productionRealm = () => mutate((r) => { r.verifyEmail = true; r.smtpServer = { host: 'smtp.invalid', from: 'no-reply@invalid.example' }; });
+
+test('production profile: the local realm file is rejected because verifyEmail is off and there is no SMTP (documented residual risk)', () => {
+  const errors = validateRealm(original, { production: true });
+  assert.ok(errors.some((e) => /verifyEmail must be true/.test(e)), errors.join('\n'));
+  assert.ok(errors.some((e) => /smtpServer must be configured/.test(e)), errors.join('\n'));
+  assert.deepEqual(validateRealm(original), [], 'the default profile still accepts the local file');
+});
+
+test('production profile: a realm with verifyEmail and an SMTP host passes every rule', () => {
+  assert.deepEqual(validateRealm(productionRealm(), { production: true }), []);
+});
+
+test('production profile: each production rule bites', () => {
+  const noVerify = productionRealm(); noVerify.verifyEmail = false;
+  const noSmtp = productionRealm(); delete noSmtp.smtpServer;
+  const noTls = productionRealm(); noTls.sslRequired = 'none';
+  assert.ok(validateRealm(noVerify, { production: true }).some((e) => /verifyEmail must be true/.test(e)));
+  assert.ok(validateRealm(noSmtp, { production: true }).some((e) => /smtpServer must be configured/.test(e)));
+  assert.ok(validateRealm(noTls, { production: true }).some((e) => /sslRequired/.test(e)));
+});
+
+test('production profile: the CLI flag fails on the local realm file and passes without the flag', () => {
+  const script = resolve(dirname(fileURLToPath(import.meta.url)), 'validate-realm.mjs');
+  const local = spawnSync(process.execPath, [script], { encoding: 'utf8' });
+  assert.equal(local.status, 0, local.stderr);
+  const production = spawnSync(process.execPath, [script, '--production'], { encoding: 'utf8' });
+  assert.equal(production.status, 1);
+  assert.match(production.stderr, /verifyEmail must be true/);
+});

@@ -18,6 +18,8 @@ Everything under `.github/workflows/` runs on push to `master`, on pull requests
 
 Runners: `ubuntu-latest` everywhere except `ios.yml` (`macos-26`). Java is Temurin 21 (backend and Gradle, the template floor); Node comes from `web/.nvmrc` (22), the secret scan uses Node 22.
 
+The Keycloak realm file is checked by `node deploy/scripts/validate-realm.mjs` and its tests (`node --test "deploy/scripts/*.test.mjs"`). The local file keeps `verifyEmail` off because the local stack has no mail server; the residual risk and the `--production` profile that fails on it are in `docs/KEYCLOAK-HARDENING.md`.
+
 CI environment values (all non-secret, set in the workflow): `OIDC_ISSUER=http://localhost:8080/realms/myaward` and `API_BASE_URL=http://localhost:8081` for the debug Android builds only (a release build fails without real values); `VITE_OIDC_AUTHORITY` and `VITE_OIDC_CLIENT_ID` as build arguments of the web image (public values baked into the bundle by design).
 
 ### What the jobs install

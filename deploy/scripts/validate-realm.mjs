@@ -1,6 +1,8 @@
 // Static validator for the Keycloak realm import file (Node built-ins only).
-// CLI: node deploy/scripts/validate-realm.mjs [path]   (default: deploy/keycloak/myaward-realm.json)
-// Library: import { validateRealm } from './validate-realm.mjs'; validateRealm(realm) returns string[].
+// CLI: node deploy/scripts/validate-realm.mjs [--production] [path]   (default: deploy/keycloak/myaward-realm.json)
+// Library: import { validateRealm } from './validate-realm.mjs'; validateRealm(realm, { production }) returns string[].
+// --production adds the rules that the local development realm file deliberately does not meet (no SMTP locally); run it
+// on the realm file that a non-local environment imports. See docs/KEYCLOAK-HARDENING.md.
 // Each rule encodes a trap found in research (01-RESEARCH.md Pitfalls 1 to 4) or a threat in the plan.
 
 import { readFileSync } from 'node:fs';
@@ -81,9 +83,20 @@ function walk(node, path, visit) {
   else if (node && typeof node === 'object') for (const [k, v] of Object.entries(node)) walk(v, `${path}.${k}`, visit);
 }
 
-export function validateRealm(realm) {
+export function validateRealm(realm, { production = false } = {}) {
   const errors = [];
   const err = (msg) => errors.push(msg);
+
+  // Production only (review WR-03): with open self-registration and no email proof, anyone can pre-claim an address and
+  // the account is later linked to the real owner's Google sign-in. The local file keeps verifyEmail false because the
+  // local stack has no SMTP server, so a self-registered user could never finish signing in.
+  if (production) {
+    if (realm.verifyEmail !== true) err('production: verifyEmail must be true (configure SMTP for the realm first)');
+    if (!['external', 'all'].includes(realm.sslRequired)) err('production: sslRequired must be external or all');
+    if (!realm.smtpServer || typeof realm.smtpServer !== 'object' || !realm.smtpServer.host) {
+      err('production: smtpServer must be configured, otherwise verifyEmail locks every new customer out');
+    }
+  }
 
   if (realm.realm !== 'myaward') err(`realm must be "myaward", found "${realm.realm}"`);
   if (realm.bruteForceProtected !== true) err('bruteForceProtected must be true');
@@ -175,7 +188,10 @@ export function validateRealm(realm) {
 const isMain = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isMain) {
   const defaultPath = resolve(dirname(fileURLToPath(import.meta.url)), '../keycloak/myaward-realm.json');
-  const path = process.argv[2] ? resolve(process.argv[2]) : defaultPath;
+  const args = process.argv.slice(2);
+  const production = args.includes('--production');
+  const positional = args.find((a) => !a.startsWith('--'));
+  const path = positional ? resolve(positional) : defaultPath;
   let realm;
   try {
     realm = JSON.parse(readFileSync(path, 'utf8'));
@@ -183,10 +199,10 @@ if (isMain) {
     console.error(`cannot read realm file ${path}: ${error.message}`);
     process.exit(1);
   }
-  const errors = validateRealm(realm);
+  const errors = validateRealm(realm, { production });
   if (errors.length > 0) {
     for (const e of errors) console.error(`FAIL ${e}`);
     process.exit(1);
   }
-  console.log(`PASS realm file ${path} satisfies every rule`);
+  console.log(`PASS realm file ${path} satisfies every ${production ? 'production ' : ''}rule`);
 }
