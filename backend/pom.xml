@@ -196,6 +196,21 @@
                             <goal>prepare-agent</goal>
                         </goals>
                     </execution>
+                    <!-- Declared before check-coverage: both run in verify in declaration order, so the report exists
+                         when the 80 percent gate fails (CI uploads target/site/jacoco). Same excludes as the gate. -->
+                    <execution>
+                        <id>report</id>
+                        <phase>verify</phase>
+                        <goals>
+                            <goal>report</goal>
+                        </goals>
+                        <configuration>
+                            <excludes>
+                                <exclude>pl/piomin/services/myaward/Application.class</exclude>
+                                <exclude>pl/piomin/services/myaward/shared/api/**</exclude>
+                            </excludes>
+                        </configuration>
+                    </execution>
                     <execution>
                         <id>check-coverage</id>
                         <phase>verify</phase>
