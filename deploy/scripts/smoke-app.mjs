@@ -11,7 +11,7 @@ const WEB = process.env.WEB_BASE_URL ?? 'http://localhost:8082';
 const KC = process.env.KEYCLOAK_BASE_URL ?? 'http://localhost:8080';
 const REALM = 'myaward';
 const APP_ROLES = ['admin', 'company', 'customer', 'shopper'];
-const MALFORMED_TOKEN = 'not.a.jwt';
+const BAD_BEARER_VALUE = 'not.a.jwt';
 
 let failures = 0;
 function report(ok, name, detail = '') {
@@ -45,7 +45,7 @@ async function backendChecks() {
 
   const none = await get(`${BACKEND}/api/me`);
   report(none.status === 401, 'backend /api/me without a token is 401', `HTTP ${none.status}`);
-  const bad = await get(`${BACKEND}/api/me`, MALFORMED_TOKEN);
+  const bad = await get(`${BACKEND}/api/me`, BAD_BEARER_VALUE);
   report(bad.status === 401, 'backend /api/me with a malformed bearer token is 401', `HTTP ${bad.status}`);
 
   const env = await get(`${BACKEND}/actuator/env`);
@@ -108,7 +108,7 @@ async function webChecks() {
 
   const none = await get(`${WEB}/api/me`);
   report(none.status === 401, 'web /api/me without a token is 401', `HTTP ${none.status}`);
-  const bad = await get(`${WEB}/api/me`, MALFORMED_TOKEN);
+  const bad = await get(`${WEB}/api/me`, BAD_BEARER_VALUE);
   report(bad.status === 401, 'web /api/me with a malformed bearer token is 401', `HTTP ${bad.status}`);
   const missing = await get(`${WEB}/api/does-not-exist`);
   report(missing.status === 401, 'web /api/does-not-exist without a token is 401 (the backend decides)', `HTTP ${missing.status}`);
