@@ -1,16 +1,18 @@
-# Rendered at container start by the nginx image's envsubst step (only BACKEND_URL, KEYCLOAK_URL and
-# KEYCLOAK_PUBLIC_URL are substituted; see NGINX_ENVSUBST_FILTER in web/Dockerfile).
+# Rendered at container start by the nginx image's envsubst step (only BACKEND_URL, KEYCLOAK_URL,
+# KEYCLOAK_PUBLIC_URL and NGINX_RESOLVER are substituted; see NGINX_ENVSUBST_FILTER in web/Dockerfile).
 #   BACKEND_URL          internal origin of the backend, no path, for example http://backend:8081
 #   KEYCLOAK_URL         internal origin of Keycloak for the same-origin /realms/ and /resources/ mode, no path
 #   KEYCLOAK_PUBLIC_URL  origin the browser contacts for sign-in (CSP connect-src), for example http://localhost:8080
+#   NGINX_RESOLVER       DNS server(s) used to resolve the targets above; set by docker-entrypoint.d/16-resolver.envsh
+#                        (the container's /etc/resolv.conf name servers unless the variable is set explicitly)
 # No host name and no secret lives in this file.
 
 # Hide the nginx version in the Server header and in error pages.
 server_tokens off;
 
-# Resolve the proxy targets at request time through Docker's embedded DNS, so nginx starts even when the backend is not
-# up yet. A variable in proxy_pass makes nginx use this resolver; change it for a platform with another DNS service.
-resolver 127.0.0.11 valid=10s ipv6=off;
+# Resolve the proxy targets at request time, so nginx starts even when the backend is not up yet. A variable in
+# proxy_pass makes nginx use this resolver; the address comes from the environment (NGINX_RESOLVER), never from this file.
+resolver ${NGINX_RESOLVER} valid=10s ipv6=off;
 
 server {
     listen 8080;
