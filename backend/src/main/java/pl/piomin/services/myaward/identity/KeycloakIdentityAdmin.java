@@ -2,16 +2,20 @@ package pl.piomin.services.myaward.identity;
 
 import jakarta.annotation.PreDestroy;
 import jakarta.ws.rs.WebApplicationException;
+import jakarta.ws.rs.client.Client;
 import jakarta.ws.rs.core.Response;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
 import org.keycloak.OAuth2Constants;
 import org.keycloak.admin.client.Keycloak;
+import org.keycloak.admin.client.ClientBuilderWrapper;
 import org.keycloak.admin.client.KeycloakBuilder;
 import org.keycloak.admin.client.resource.RealmResource;
 import org.keycloak.admin.client.resource.RoleScopeResource;
@@ -19,6 +23,7 @@ import org.keycloak.representations.idm.CredentialRepresentation;
 import org.keycloak.representations.idm.GroupRepresentation;
 import org.keycloak.representations.idm.RoleRepresentation;
 import org.keycloak.representations.idm.UserRepresentation;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.stereotype.Component;
 import pl.piomin.services.myaward.shared.Role;
@@ -43,11 +48,24 @@ public class KeycloakIdentityAdmin implements IdentityAdmin {
      */
     static final String PROVISIONED_GROUP = "backend-provisioned";
 
+    /** Bounds for one admin call: an unresponsive Keycloak must fail startup and requests, never hang them (WR-05). */
+    static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(5);
+    static final Duration READ_TIMEOUT = Duration.ofSeconds(15);
+
     private final KeycloakAdminProperties properties;
+    private final Duration connectTimeout;
+    private final Duration readTimeout;
     private Keycloak client;
 
+    @Autowired
     public KeycloakIdentityAdmin(KeycloakAdminProperties properties) {
+        this(properties, CONNECT_TIMEOUT, READ_TIMEOUT);
+    }
+
+    KeycloakIdentityAdmin(KeycloakAdminProperties properties, Duration connectTimeout, Duration readTimeout) {
         this.properties = properties;
+        this.connectTimeout = connectTimeout;
+        this.readTimeout = readTimeout;
     }
 
     @Override
@@ -247,7 +265,12 @@ public class KeycloakIdentityAdmin implements IdentityAdmin {
             if (isBlank(properties.adminUrl()) || isBlank(properties.realm()) || isBlank(properties.clientId())) {
                 throw new IdentityAdminException("Keycloak admin url, realm or client id is not configured");
             }
+            Client http = ClientBuilderWrapper.create(null, false)
+                    .connectTimeout(connectTimeout.toMillis(), TimeUnit.MILLISECONDS)
+                    .readTimeout(readTimeout.toMillis(), TimeUnit.MILLISECONDS)
+                    .build();
             client = KeycloakBuilder.builder()
+                    .resteasyClient(http)
                     .serverUrl(properties.adminUrl())
                     .realm(properties.realm())
                     .clientId(properties.clientId())
