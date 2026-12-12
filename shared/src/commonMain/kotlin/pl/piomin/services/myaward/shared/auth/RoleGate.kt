@@ -17,7 +17,7 @@ sealed interface GateDecision {
  * token lacks it. This looks at unverified claims (see [ClaimParser]) and only decides what the
  * app shows; the server remains authoritative. Reads no platform state and logs nothing.
  */
-class RoleGate(private val required: Role) {
+class RoleGate(val required: Role) {
     fun evaluate(accessToken: String): GateDecision =
         when (val claims = ClaimParser.parse(accessToken)) {
             is ClaimsResult.Unreadable -> GateDecision.Unreadable

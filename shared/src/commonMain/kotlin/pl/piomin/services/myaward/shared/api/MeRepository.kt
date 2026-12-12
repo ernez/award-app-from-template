@@ -9,12 +9,17 @@ import pl.piomin.services.myaward.api.generated.models.MeResponse
 import pl.piomin.services.myaward.shared.auth.Role
 import pl.piomin.services.myaward.shared.model.Me
 
+/** Source of the signed-in user's profile; an interface so session logic is tested against a fake. */
+interface MeRepository {
+    suspend fun me(): ApiResult<Me>
+}
+
 /**
  * Reads the signed-in user from `GET /api/me` through the client generated from the contract
  * and turns every outcome into an [ApiResult]; nothing but cancellation is thrown.
  */
-class MeRepository(private val api: MeApi) {
-    suspend fun me(): ApiResult<Me> =
+class ApiMeRepository(private val api: MeApi) : MeRepository {
+    override suspend fun me(): ApiResult<Me> =
         try {
             ApiResult.Success(api.getMe().body().toDomain())
         } catch (e: CancellationException) {

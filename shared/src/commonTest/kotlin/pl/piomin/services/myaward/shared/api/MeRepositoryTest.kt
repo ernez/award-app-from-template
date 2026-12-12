@@ -30,9 +30,9 @@ class MeRepositoryTest {
     private val json = headersOf(HttpHeaders.ContentType, "application/json")
     private val problem = headersOf(HttpHeaders.ContentType, "application/problem+json")
 
-    private fun repository(handler: suspend MockRequestHandleScope.(HttpRequestData) -> HttpResponseData): MeRepository {
+    private fun repository(handler: suspend MockRequestHandleScope.(HttpRequestData) -> HttpResponseData): ApiMeRepository {
         val client = ApiClientFactory.create(BASE_URL, MockEngine(handler))
-        return MeRepository(MeApi(BASE_URL, client))
+        return ApiMeRepository(MeApi(BASE_URL, client))
     }
 
     private suspend fun resultFor(status: HttpStatusCode, body: String, headers: io.ktor.http.Headers): ApiResult<Me> =

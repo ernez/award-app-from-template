@@ -52,7 +52,7 @@ kotlin {
 
     android {
         namespace = "pl.piomin.services.myaward.shared"
-        compileSdk = 37
+        compileSdk { version = release(37) { minorApiLevel = 1 } }
         minSdk = 24
         compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
     }
@@ -73,6 +73,11 @@ kotlin {
                 implementation(libs.kotlinx.serialization.json)
                 implementation(libs.kotlinx.coroutines.core)
                 implementation(libs.kotlinx.datetime)
+                implementation(libs.ktor.client.auth)
+                // kmp-oidc: pre-1.0, verified against Kotlin 2.4.21 and Ktor 3.6.2 by the plan 01-09 spike (D-16).
+                implementation(libs.kmp.oidc.appsupport)
+                implementation(libs.kmp.oidc.ktor)
+                implementation(libs.androidx.lifecycle.viewmodel)
                 // api: the public QrScanner signature uses Composable and Modifier.
                 api(libs.compose.runtime)
                 api(libs.compose.foundation)
@@ -91,12 +96,19 @@ kotlin {
             implementation(libs.kotlin.test)
             implementation(libs.kotlinx.coroutines.test)
             implementation(libs.ktor.client.mock)
+            implementation(libs.turbine)
         }
     }
 }
 
 // Every Kotlin compile task needs the generated sources first (belt and braces next to builtBy).
 tasks.withType<KotlinCompilationTask<*>>().configureEach {
+    dependsOn(tasks.named("openApiGenerate"))
+}
+
+// The Android art-profile task scans the generated source directory as an input; declare the dependency
+// explicitly (Gradle rejects the implicit one when the Android library is assembled).
+tasks.matching { it.name.endsWith("ArtProfile") }.configureEach {
     dependsOn(tasks.named("openApiGenerate"))
 }
 
