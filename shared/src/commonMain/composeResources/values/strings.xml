@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- App names (one per app; app_name is the fallback for a role without a mobile app). -->
+    <string name="app_name">My Award</string>
+    <string name="app_name_customer">My Award Customer</string>
+    <string name="app_name_shopper">My Award Shopper</string>
+
+    <!-- Sign-in screen. Credentials are typed only in the system browser, never in the app. -->
+    <string name="signin_heading">Sign in</string>
+    <string name="signin_purpose">You sign in on a secure page in your browser. This app never sees your password.</string>
+    <string name="signin_button">Sign in</string>
+    <string name="signin_busy">Signing in</string>
+
+    <!-- Profile screen. -->
+    <string name="profile_heading">Your profile</string>
+    <string name="profile_name_label">Name</string>
+    <string name="profile_email_label">Email</string>
+    <string name="profile_roles_label">Role</string>
+    <string name="profile_signout">Sign out</string>
+
+    <!-- Role labels. -->
+    <string name="role_admin">Administrator</string>
+    <string name="role_company">Company</string>
+    <string name="role_shopper">Shopper</string>
+    <string name="role_customer">Customer</string>
+
+    <!-- Audiences: the group of people an app is for. -->
+    <string name="audience_administrators">Administrators</string>
+    <string name="audience_companies">Companies</string>
+    <string name="audience_shoppers">Shoppers</string>
+    <string name="audience_customers">Customers</string>
+
+    <!-- Failure messages, chosen only from the stable failure code. -->
+    <string name="failed_unknown">Something went wrong. Please try again.</string>
+</resources>

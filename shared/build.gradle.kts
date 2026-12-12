@@ -11,6 +11,11 @@ plugins {
     alias(libs.plugins.kover)
 }
 
+// Compose resources: the generated Res class lives in its own package so it can be named in the coverage filter.
+compose.resources {
+    packageOfResClass = "pl.piomin.services.myaward.shared.resources"
+}
+
 // The generated package is never committed and never hand-edited (api-contract-sync).
 val generatedPackage = "pl.piomin.services.myaward.api.generated"
 val generatedDir = layout.buildDirectory.dir("generated/openapi")
@@ -55,6 +60,8 @@ kotlin {
         compileSdk { version = release(37) { minorApiLevel = 1 } }
         minSdk = 24
         compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
+        // Compose resources (strings) are packaged as Android resources by the KMP library plugin.
+        androidResources { enable = true }
     }
 
     iosArm64()
@@ -84,6 +91,11 @@ kotlin {
                 // api: the public QrScanner signature uses Composable and Modifier.
                 api(libs.compose.runtime)
                 api(libs.compose.foundation)
+                // Shared screens (plan 01-15): Material 3, string resources, previews, lifecycle-aware state.
+                implementation(libs.compose.material3)
+                implementation(libs.compose.components.resources)
+                implementation(libs.compose.ui.tooling.preview)
+                implementation(libs.androidx.lifecycle.runtime.compose)
             }
         }
         androidMain.dependencies {
