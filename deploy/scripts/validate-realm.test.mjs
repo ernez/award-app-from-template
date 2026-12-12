@@ -58,3 +58,14 @@ rejects('a real host in a redirect URI', (r) => { client(r, 'myaward-ui').redire
 rejects('provisioned marker group removed (the backend would create it, but the file must declare it)', (r) => { delete r.groups; }, /realm groups must be exactly backend-provisioned/);
 rejects('an extra realm group', (r) => { r.groups.push({ name: 'admins' }); }, /realm groups must be exactly/);
 rejects('the marker group carries a role mapping (membership would then grant a role)', (r) => { r.groups[0].realmRoles = ['admin']; }, /only a marker/);
+rejects('refresh token rotation off', (r) => { r.revokeRefreshToken = false; }, /revokeRefreshToken must be true/);
+rejects('refresh token rotation absent', (r) => { delete r.revokeRefreshToken; }, /revokeRefreshToken must be true/);
+rejects('refresh token reuse allowed', (r) => { r.refreshTokenMaxReuse = 2; }, /refreshTokenMaxReuse must be 0/);
+rejects('unbounded session idle timeout', (r) => { r.ssoSessionIdleTimeout = 365 * 24 * 3600; }, /ssoSessionIdleTimeout/);
+rejects('session idle timeout absent', (r) => { delete r.ssoSessionIdleTimeout; }, /ssoSessionIdleTimeout/);
+rejects('unbounded session lifespan', (r) => { r.ssoSessionMaxLifespan = 365 * 24 * 3600; }, /ssoSessionMaxLifespan/);
+rejects('password policy absent', (r) => { delete r.passwordPolicy; }, /passwordPolicy must contain length/);
+rejects('password policy shorter than the bootstrap rule', (r) => { r.passwordPolicy = 'length(8) and notUsername and notEmail'; }, /length\(n\) with n of at least 12/);
+rejects('password policy without a length clause', (r) => { r.passwordPolicy = 'notUsername and notEmail'; }, /length\(n\)/);
+rejects('password policy allows the username', (r) => { r.passwordPolicy = 'length(12) and notEmail'; }, /notUsername/);
+rejects('password policy allows the email', (r) => { r.passwordPolicy = 'length(12) and notUsername'; }, /notEmail/);

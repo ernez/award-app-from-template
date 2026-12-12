@@ -198,6 +198,53 @@ class IdentityAdminIT {
         assertThat(identityAdmin.findRoles(email)).contains(Set.of(Role.SHOPPER));
     }
 
+    @Test
+    void realmRejectsAPasswordShorterThanTheBootstrapRuleAndAcceptsOneThatMeetsIt() {
+        String email = uniqueEmail("policy");
+        try (Keycloak master = KeycloakContainerConfig.masterAdmin()) {
+            assertThat(createUserStatus(master, email, "Short1pw")).as("8 characters").isEqualTo(400);
+            assertThat(createUserStatus(master, email, "Elevenchar1")).as("11 characters").isEqualTo(400);
+            assertThat(createUserStatus(master, email, email)).as("the email itself").isEqualTo(400);
+            assertThat(createUserStatus(master, email, newPassword())).as("16 characters").isEqualTo(201);
+        }
+    }
+
+    @Test
+    void aRefreshTokenWorksOnceAndItsReplayIsRefused() {
+        String email = uniqueEmail("rotation");
+        String password = newPassword();
+        identityAdmin.ensureUser(email, "Rot Ation", password, Set.of(Role.SHOPPER));
+
+        Map<String, Object> first = tokens.signInForTokens("myaward-shopper", SHOPPER_REDIRECT, email, password);
+        String original = (String) first.get("refresh_token");
+        assertThat(original).isNotBlank();
+
+        KeycloakTokenClient.RefreshResult rotated = tokens.refresh("myaward-shopper", original);
+        assertThat(rotated.status()).isEqualTo(200);
+        assertThat((String) rotated.body().get("refresh_token")).isNotBlank().isNotEqualTo(original);
+
+        KeycloakTokenClient.RefreshResult replay = tokens.refresh("myaward-shopper", original);
+        assertThat(replay.status()).as("replay of the used refresh token").isEqualTo(400);
+        assertThat(replay.body()).doesNotContainKey("access_token");
+    }
+
+    private static int createUserStatus(Keycloak master, String email, String password) {
+        CredentialRepresentation credential = new CredentialRepresentation();
+        credential.setType(CredentialRepresentation.PASSWORD);
+        credential.setValue(password);
+        credential.setTemporary(false);
+        UserRepresentation user = new UserRepresentation();
+        user.setUsername(email);
+        user.setEmail(email);
+        user.setFirstName("Pol");
+        user.setLastName("Icy");
+        user.setEnabled(true);
+        user.setCredentials(List.of(credential));
+        try (Response response = master.realm(KeycloakContainerConfig.REALM).users().create(user)) {
+            return response.getStatus();
+        }
+    }
+
     /** What the open registration page produces: an enabled user with a password and the realm default role. */
     private static void createSelfRegisteredCustomer(String email, String password) {
         try (Keycloak master = KeycloakContainerConfig.masterAdmin()) {

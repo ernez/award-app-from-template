@@ -11,6 +11,9 @@ const ROLES = ['admin', 'company', 'customer', 'shopper'];
 const PUBLIC_CLIENTS = ['myaward-ui', 'myaward-customer', 'myaward-shopper'];
 const SCOPE_MAPPINGS = { 'myaward-customer': ['customer'], 'myaward-shopper': ['shopper'], 'myaward-ui': ['admin', 'company'] };
 const BACKEND_CLIENT = 'myaward-backend';
+const MIN_PASSWORD_LENGTH = 12; // equals BootstrapRunner.MIN_PASSWORD_LENGTH
+const MAX_SSO_IDLE_SECONDS = 30 * 24 * 3600;
+const MAX_SSO_LIFESPAN_SECONDS = 90 * 24 * 3600;
 const BACKEND_REALM_MGMT_ROLES = ['manage-users', 'query-users', 'view-realm', 'view-users'];
 const SECRET_KEYS = new Set(['secret', 'clientSecret', 'registrationAccessToken', 'password', 'privateKey']);
 const PLACEHOLDER = /^\$\{[A-Za-z0-9_.]+(:[^}]*)?\}$/;
@@ -85,6 +88,25 @@ export function validateRealm(realm) {
   if (realm.realm !== 'myaward') err(`realm must be "myaward", found "${realm.realm}"`);
   if (realm.bruteForceProtected !== true) err('bruteForceProtected must be true');
   if (!(typeof realm.accessTokenLifespan === 'number' && realm.accessTokenLifespan <= 900)) err('accessTokenLifespan must be at most 900 seconds');
+
+  // Refresh tokens of the public clients rotate on every use and cannot be replayed (review WR-01); sessions are bounded.
+  if (realm.revokeRefreshToken !== true) err('revokeRefreshToken must be true (public clients: a stolen refresh token must not be reusable)');
+  if (realm.refreshTokenMaxReuse !== 0) err('refreshTokenMaxReuse must be 0');
+  if (!(typeof realm.ssoSessionIdleTimeout === 'number' && realm.ssoSessionIdleTimeout > 0 && realm.ssoSessionIdleTimeout <= MAX_SSO_IDLE_SECONDS)) {
+    err(`ssoSessionIdleTimeout must be set and at most ${MAX_SSO_IDLE_SECONDS} seconds`);
+  }
+  if (!(typeof realm.ssoSessionMaxLifespan === 'number' && realm.ssoSessionMaxLifespan > 0 && realm.ssoSessionMaxLifespan <= MAX_SSO_LIFESPAN_SECONDS)) {
+    err(`ssoSessionMaxLifespan must be set and at most ${MAX_SSO_LIFESPAN_SECONDS} seconds`);
+  }
+
+  // Password policy for the open self-registration (review WR-02): at least as strict as the bootstrap rule
+  // (BootstrapRunner.MIN_PASSWORD_LENGTH = 12), and never the username or the email.
+  const policy = typeof realm.passwordPolicy === 'string' ? realm.passwordPolicy : '';
+  const length = /(?:^|\s)length\((\d+)\)/.exec(policy);
+  if (!length || Number(length[1]) < MIN_PASSWORD_LENGTH) err(`passwordPolicy must contain length(n) with n of at least ${MIN_PASSWORD_LENGTH}`);
+  for (const clause of ['notUsername', 'notEmail']) {
+    if (!new RegExp(`(?:^|\\s)${clause}(?:\\(|\\s|$)`).test(policy)) err(`passwordPolicy must contain ${clause}`);
+  }
 
   // Roles and the default role (Pitfall 2)
   const roleNames = (realm.roles?.realm ?? []).map((r) => r.name);

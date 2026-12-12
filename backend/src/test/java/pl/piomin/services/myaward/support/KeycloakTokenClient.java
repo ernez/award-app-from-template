@@ -54,6 +54,37 @@ public final class KeycloakTokenClient {
 
     /** Signs in through the browser flow and returns the access token. */
     public String signIn(String clientId, String redirectUri, String username, String password) {
+        return (String) signInForTokens(clientId, redirectUri, username, password).get("access_token");
+    }
+
+    /**
+     * Refreshes with the refresh token and returns the HTTP status and the parsed token response. Used to prove that
+     * a refresh token cannot be replayed.
+     */
+    public RefreshResult refresh(String clientId, String refreshToken) {
+        try {
+            HttpClient http = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NEVER).build();
+            String form = "grant_type=refresh_token&client_id=" + enc(clientId) + "&refresh_token=" + enc(refreshToken);
+            HttpResponse<String> response = http.send(
+                    HttpRequest.newBuilder(URI.create(issuer + "/protocol/openid-connect/token"))
+                            .header("Content-Type", "application/x-www-form-urlencoded")
+                            .POST(HttpRequest.BodyPublishers.ofString(form)).build(),
+                    HttpResponse.BodyHandlers.ofString());
+            Map<String, Object> body = JSON.readValue(response.body(), new TypeReference<Map<String, Object>>() { });
+            return new RefreshResult(response.statusCode(), body);
+        } catch (IOException e) {
+            throw new IllegalStateException("Refresh failed: " + e.getClass().getSimpleName(), e);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("Refresh interrupted", e);
+        }
+    }
+
+    /** Status and parsed body of a refresh-token request. */
+    public record RefreshResult(int status, Map<String, Object> body) { }
+
+    /** Signs in through the browser flow and returns the token endpoint response (access, refresh and id tokens). */
+    public Map<String, Object> signInForTokens(String clientId, String redirectUri, String username, String password) {
         try {
             HttpClient http = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NEVER).build();
             Map<String, String> cookies = new LinkedHashMap<>();
@@ -100,8 +131,7 @@ public final class KeycloakTokenClient {
             if (token.statusCode() != 200) {
                 throw new LoginRefusedException("Token endpoint answered HTTP " + token.statusCode());
             }
-            Map<String, Object> body = JSON.readValue(token.body(), new TypeReference<Map<String, Object>>() { });
-            return (String) body.get("access_token");
+            return JSON.readValue(token.body(), new TypeReference<Map<String, Object>>() { });
         } catch (IOException | NoSuchAlgorithmException e) {
             throw new IllegalStateException("Sign-in flow failed: " + e.getClass().getSimpleName(), e);
         } catch (InterruptedException e) {
