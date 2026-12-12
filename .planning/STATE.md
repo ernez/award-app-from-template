@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 01
 current_phase_name: Foundations, Sign-in and Receipt Discovery
 status: executing
-stopped_at: Completed 01-09-PLAN.md
-last_updated: "2026-12-12T12:05:37.340Z"
+stopped_at: Completed 01-15-PLAN.md
+last_updated: "2026-12-12T12:20:40.237Z"
 last_activity: 2026-12-10
 last_activity_desc: Phase 01 execution started
-state_head: b6b2ac84e336a105422c934f0c3f2f777c81e700
+state_head: 35ae356ffafb234637710ef368fabd979a155a94
 progress:
   total_phases: 6
   completed_phases: 0
   total_plans: 16
-  completed_plans: 9
+  completed_plans: 10
   percent: 0
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-12-08)
 ## Current Position
 
 Phase: 01 (Foundations, Sign-in and Receipt Discovery) — EXECUTING
-Plan: 11 of 16
+Plan: 12 of 16
 Status: Ready to execute
 Last activity: 2026-12-10 — Phase 01 execution started
 
@@ -65,6 +65,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase 01 P08 | not measured | 3 tasks | 9 files |
 | Phase 01 P13 | 1.5h | 3 tasks | 12 files |
 | Phase 01 P09 | 70 min | 2 tasks | 28 files |
+| Phase 01 P15 | 13 min | 2 tasks | 15 files |
 
 ## Accumulated Context
 
@@ -93,6 +94,8 @@ Recent decisions affecting current work:
 - [Phase 01]: [01-09] kmp-oidc 0.18.4 kept after the D-16 spike (compiles and loads on Kotlin 2.4.21 and Ktor 3.6.2 for jvm, android and ios klib); AppAuth fallback not needed
 - [Phase 01]: [01-09] Bearer client reads tokens from the TokenStore on every request (cacheTokens=false); a refresh that failed only on the network keeps the session, a rejected or missing refresh token signs out
 - [Phase 01]: [01-09] Android compileSdk is 37.1 (Compose Multiplatform 1.13.0 AARs require it); apps 01-10 and 01-11 need the same
+- [Phase 01]: Plan 01-15: failure-screen retry calls SessionViewModel.restore() so a stored session reloads without the browser; with none stored the user lands on sign-in
+- [Phase 01]: Plan 01-15: preview annotation is androidx.compose.ui.tooling.preview.Preview from org.jetbrains.compose.ui:ui-tooling-preview (components-ui-tooling-preview marks its annotation deprecated)
 
 ### Pending Todos
 
@@ -119,6 +122,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-12T12:05:37.219Z
-Stopped at: Completed 01-09-PLAN.md
+Last session: 2026-12-12T12:20:40.105Z
+Stopped at: Completed 01-15-PLAN.md
 Resume file: None
