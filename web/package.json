@@ -11,7 +11,7 @@
     "build": "tsc --noEmit && vite build",
     "generate": "openapi-ts",
     "prebuild": "npm run generate",
-    "lint": "eslint .",
+    "lint": "eslint . --max-warnings 0",
     "format:check": "prettier --check .",
     "pretypecheck": "npm run generate",
     "typecheck": "tsc --noEmit",

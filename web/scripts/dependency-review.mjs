@@ -19,7 +19,9 @@ export function checkDependencies(pkg, lock) {
     for (const [name, version] of Object.entries(pkg[map] ?? {})) {
       direct.push(name);
       if (!EXACT.test(version)) {
-        errors.push(`${name} is pinned to "${version}" in ${map}; an exact x.y.z version is required`);
+        errors.push(
+          `${name} is pinned to "${version}" in ${map}; an exact x.y.z version is required`,
+        );
       }
     }
   }
@@ -76,7 +78,10 @@ export function checkDependencies(pkg, lock) {
     if (path === '') continue;
     packageCount += 1;
     if (entry.hasInstallScript) {
-      installScripts.push({ name: path.slice(path.lastIndexOf('node_modules/') + 'node_modules/'.length), version: entry.version });
+      installScripts.push({
+        name: path.slice(path.lastIndexOf('node_modules/') + 'node_modules/'.length),
+        version: entry.version,
+      });
     }
   }
   installScripts.sort((a, b) => a.name.localeCompare(b.name));
@@ -95,9 +100,14 @@ function main() {
   } else {
     for (const message of result.errors) console.error(`ERROR: ${message}`);
     console.log(`Resolved packages in lockfile: ${result.packageCount}`);
-    console.log(`Packages with an install script (inert under ignore-scripts=true): ${result.installScripts.length}`);
+    console.log(
+      `Packages with an install script (inert under ignore-scripts=true): ${result.installScripts.length}`,
+    );
     for (const s of result.installScripts) console.log(`  ${s.name}@${s.version}`);
-    if (result.errors.length === 0) console.log('OK: all pins are exact, TypeScript is 6.x, lockfile covers every direct dependency');
+    if (result.errors.length === 0)
+      console.log(
+        'OK: all pins are exact, TypeScript is 6.x, lockfile covers every direct dependency',
+      );
   }
   process.exit(result.errors.length === 0 ? 0 : 1);
 }

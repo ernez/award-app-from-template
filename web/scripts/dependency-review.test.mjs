@@ -63,7 +63,9 @@ test('negative: TypeScript 7.0.2 is rejected', () => {
 
 test('negative: dependency missing from the lockfile is rejected', () => {
   const r = checkDependencies(base(), lockWith(['typescript']));
-  assert.ok(r.errors.some((e) => e.includes('react') && e.includes('absent from package-lock.json')));
+  assert.ok(
+    r.errors.some((e) => e.includes('react') && e.includes('absent from package-lock.json')),
+  );
 });
 
 test('negative: missing lockfile is rejected', () => {
