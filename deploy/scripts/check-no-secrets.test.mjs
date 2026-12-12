@@ -21,6 +21,7 @@ const googleKey = () => 'AI' + 'za' + 'SyA-1234567890abcdefghijklmnopqrstu';
 const googleSecret = () => 'GOC' + 'SPX-' + 'abcdefghijklmnopqrstuvwxyz12';
 const literal = () => 'Xk9' + 'mP2q' + 'LzR8';
 
+const git = spawnSync('git', ['--version'], { encoding: 'utf8' });
 const rules = (findings) => findings.map((f) => f.rule);
 
 // ---- positive cases: each rule bites --------------------------------------------------------------------------
@@ -158,6 +159,52 @@ test('flags tracked forbidden file names', () => {
   }
 });
 
+test('flags a receipt image anywhere under docs/ or in a receipt-named path, whatever the folder is called (review CR-01)', () => {
+  const forbidden = [
+    'docs/recepit-samples/RS/brojac-racuna-1.jpeg', // the path that was staged by mistake (misspelled folder)
+    'docs/receipt-samples/FBiH/scan.PNG',
+    'docs/anything/else/photo.jpg',
+    'docs/notes/receipt.pdf',
+    'docs/shots/x.heic',
+    'backend/src/test/resources/fixtures/receipt-1.png',
+    'misc/racun-2.jpeg',
+    'shared/src/commonTest/resources/brojac/a.webp',
+    'web/public/fiscal-sample.gif',
+  ];
+  for (const path of forbidden) {
+    const found = checkPaths([path]);
+    assert.equal(found.length, 1, `${path} should be flagged`);
+    assert.equal(found[0].rule, 'forbidden-file');
+  }
+  assert.equal(checkPaths(['docs\\recepit-samples\\RS\\a.jpeg']).length, 1, 'a Windows separator is normalised');
+});
+
+test('receipt image rule: ordinary assets and text next to receipt material are not flagged', () => {
+  const ok = [
+    'web/public/favicon.png',
+    'androidApp-shopper/src/main/res/mipmap-hdpi/ic_launcher.png',
+    'docs/receipt-discovery/README.md',
+    'docs/recepit-samples/RS/payload.txt',
+    'backend/src/test/resources/receipt-fixtures/rs/payload.txt',
+  ];
+  assert.deepEqual(checkPaths(ok), []);
+});
+
+test('mutation: a receipt image added to the tracked file list is detected, and scanFiles reports it without reading it', () => {
+  const clean = ['docs/LOCAL-RUN.md', 'deploy/docker-compose.yml'];
+  assert.deepEqual(checkPaths(clean), []);
+  assert.equal(checkPaths([...clean, 'docs/recepit-samples/RS/brojac-racuna-1.jpeg']).length, 1);
+  const findings = scanFiles([...clean, 'docs/recepit-samples/RS/brojac-racuna-1.jpeg'], { read: () => 'x' });
+  assert.deepEqual(findings.map((f) => `${f.path}:${f.rule}`), ['docs/recepit-samples/RS/brojac-racuna-1.jpeg:forbidden-file']);
+});
+
+test('.gitignore ignores the receipt sample folders and document images (review CR-01)', { skip: git.status !== 0 ? 'git is not available' : false }, () => {
+  for (const path of ['docs/recepit-samples/RS/brojac-racuna-1.jpeg', 'docs/receipt-samples/x.png', 'docs/other/photo.jpg']) {
+    const result = spawnSync('git', ['check-ignore', '-q', '--no-index', path], { cwd: repoRoot });
+    assert.equal(result.status, 0, `${path} must be git-ignored`);
+  }
+});
+
 test('accepts the committed example and normal files', () => {
   const ok = [
     'deploy/.env.example',
@@ -212,7 +259,6 @@ test('scanFiles skips binary files by extension and by NUL byte', () => {
 
 // ---- the repository as committed ---------------------------------------------------------------------------------
 
-const git = spawnSync('git', ['--version'], { encoding: 'utf8' });
 test('the CLI exits 0 on the repository as committed and prints no secret value', { skip: git.status !== 0 ? 'git is not available: repository scan skipped' : false }, () => {
   const result = spawnSync(process.execPath, [resolve(here, 'check-no-secrets.mjs')], { cwd: repoRoot, encoding: 'utf8' });
   assert.equal(result.status, 0, `scan reported findings:\n${result.stdout}${result.stderr}`);

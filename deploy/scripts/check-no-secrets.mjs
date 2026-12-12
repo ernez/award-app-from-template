@@ -57,12 +57,22 @@ export const ALLOWED_LITERALS = [
 
 // ---- forbidden tracked files ------------------------------------------------------------------------------------
 
+// A raster image or PDF is forbidden when it sits anywhere under docs/ (the repository tracks no document images) or when
+// any part of its path names receipt material, whatever the folder is called and however it is misspelled (a staged
+// `docs/recepit-samples/RS/brojac-racuna-1.jpeg` slipped past the older `receipt-fixtures/` rule, review CR-01).
+const IMAGE_EXTENSION = /\.(png|jpe?g|heic|heif|webp|gif|bmp|tiff?|pdf)$/i;
+const RECEIPT_PATH_HINT = /(receipt|recepit|reciept|racun|ra\u010dun|brojac|fiscal|fiskal)/i;
+export function isReceiptImage(path) {
+  if (!IMAGE_EXTENSION.test(path)) return false;
+  return /^docs\//i.test(path) || RECEIPT_PATH_HINT.test(path);
+}
+
 const ENV_TEMPLATES = new Set(['.env.example', '.env.sample', '.env.template']);
 const FORBIDDEN_FILES = [
   { rule: 'forbidden-file', why: 'environment file', test: (p) => basename(p) === '.env' || (basename(p).startsWith('.env.') && !ENV_TEMPLATES.has(basename(p))) },
   { rule: 'forbidden-file', why: 'Firebase configuration', test: (p) => ['google-services.json', 'GoogleService-Info.plist'].includes(basename(p)) },
   { rule: 'forbidden-file', why: 'keystore or signing key', test: (p) => ['.jks', '.keystore', '.p8'].includes(extname(p).toLowerCase()) },
-  { rule: 'forbidden-file', why: 'receipt image (D-09: decoded payloads only)', test: (p) => /(^|\/)receipt-fixtures\/.*\.(png|jpe?g|heic|webp|gif|pdf)$/i.test(p) },
+  { rule: 'forbidden-file', why: 'receipt image or scan (D-09: decoded payloads only)', test: isReceiptImage },
 ];
 
 // ---- scanning ---------------------------------------------------------------------------------------------------

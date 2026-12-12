@@ -39,3 +39,15 @@ backend/src/test/resources/receipt-fixtures/**/*.heic
 backend/src/test/resources/receipt-fixtures/**/*.webp
 backend/src/test/resources/receipt-fixtures/**/*.gif
 backend/src/test/resources/receipt-fixtures/**/*.pdf
+# Receipt photos and scans never enter git, whatever the folder is called (secret scan rule forbidden-file enforces it too)
+docs/recepit-samples/
+docs/receipt-samples/
+docs/**/*.png
+docs/**/*.jpg
+docs/**/*.jpeg
+docs/**/*.heic
+docs/**/*.webp
+docs/**/*.gif
+docs/**/*.pdf
+**/receipt-samples/
+**/recepit-samples/
