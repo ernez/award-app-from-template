@@ -20,6 +20,8 @@ Runners: `ubuntu-latest` everywhere except `ios.yml` (`macos-26`). Java is Temur
 
 The Keycloak realm file is checked by `node deploy/scripts/validate-realm.mjs` and its tests (`node --test "deploy/scripts/*.test.mjs"`). The local file keeps `verifyEmail` off because the local stack has no mail server; the residual risk and the `--production` profile that fails on it are in `docs/KEYCLOAK-HARDENING.md`.
 
+The Maven wrapper verifies its download: `backend/.mvn/wrapper/maven-wrapper.properties` pins `distributionSha256Sum` of `apache-maven-3.9.10-bin.zip` (a wrong value makes `./mvnw` stop with "Failed to validate Maven distribution SHA-256"). When the Maven version changes, update both lines; Maven Central publishes only a `.sha512`, so download the zip, check it against that `.sha512` and compute the SHA-256 of the verified file.
+
 CI environment values (all non-secret, set in the workflow): `OIDC_ISSUER=http://localhost:8080/realms/myaward` and `API_BASE_URL=http://localhost:8081` for the debug Android builds only (a release build fails without real values); `VITE_OIDC_AUTHORITY` and `VITE_OIDC_CLIENT_ID` as build arguments of the web image (public values baked into the bundle by design).
 
 ### What the jobs install
