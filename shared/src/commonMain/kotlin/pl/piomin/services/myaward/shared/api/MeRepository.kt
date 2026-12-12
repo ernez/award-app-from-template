@@ -26,6 +26,9 @@ class ApiMeRepository(private val api: MeApi) : MeRepository {
             throw e
         } catch (e: ApiException) {
             ApiResult.Failure(e.error)
+        } catch (_: RefreshUnavailableException) {
+            // The session was not rejected, only the refresh could not reach the identity provider.
+            ApiResult.Failure(ApiError.Network)
         } catch (_: SerializationException) {
             ApiResult.Failure(ApiError.Malformed)
         } catch (_: ContentConvertException) {

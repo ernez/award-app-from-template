@@ -158,11 +158,22 @@ class BearerAuthTest {
         val auth = FakeAuthClient(refreshOutcomes = listOf(AuthOutcome.Failed("network")))
         val r = rig(store, auth) { respond("", HttpStatusCode.Unauthorized) }
 
-        val failure = assertFailsWith<ApiException> { r.client.get("$BASE_URL/api/me") }
+        // Not a 401: the caller must be able to tell "retry later" from "the session was rejected".
+        assertFailsWith<RefreshUnavailableException> { r.client.get("$BASE_URL/api/me") }
 
-        assertIs<ApiError.Unauthorized>(failure.error)
         assertEquals(oldTokens, store.load())
         assertEquals(0, r.signedOut[0])
+        assertEquals(1, r.seen.size, "no retry without a new token")
+    }
+
+    @Test
+    fun `a refresh that failed on the network does not surface as Unauthorized`() = runTest {
+        val auth = FakeAuthClient(refreshOutcomes = listOf(AuthOutcome.Failed("network")))
+        val r = rig(FakeTokenStore(oldTokens), auth) { respond("", HttpStatusCode.Unauthorized) }
+
+        val failure = runCatching { r.client.get("$BASE_URL/api/me") }.exceptionOrNull()
+
+        assertIs<RefreshUnavailableException>(failure)
     }
 
     @Test
