@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { checkPaths, scanFiles, scanText } from './check-no-secrets.mjs';
+import { ALLOWED_LITERALS, ALLOWED_VALUE_PREFIXES, checkPaths, scanFiles, scanText } from './check-no-secrets.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(here, '../..');
@@ -17,7 +17,7 @@ const repoRoot = resolve(here, '../..');
 const DASHES = '-----';
 const privateKeyHeader = (kind = 'RSA ') => `${DASHES}BEGIN ${kind}PRIVATE KEY${DASHES}`;
 const awsKey = () => 'AK' + 'IA' + 'ABCDEFGHIJKLMNOP';
-const googleKey = () => 'AI' + 'za' + 'SyA-1234567890abcdefghijklmnopqrstuv';
+const googleKey = () => 'AI' + 'za' + 'SyA-1234567890abcdefghijklmnopqrstu';
 const googleSecret = () => 'GOC' + 'SPX-' + 'abcdefghijklmnopqrstuvwxyz12';
 const literal = () => 'Xk9' + 'mP2q' + 'LzR8';
 
@@ -42,7 +42,9 @@ test('flags a Google API key', () => {
 });
 
 test('flags a Google OAuth client secret prefix', () => {
-  assert.deepEqual(rules(scanText('deploy/x.env', `GOOGLE_CLIENT_SECRET=${googleSecret()}`)), ['google-oauth-secret']);
+  // The literal also trips the assignment rule; both findings are expected.
+  assert.ok(rules(scanText('deploy/x.env', `GOOGLE_CLIENT_SECRET=${googleSecret()}`)).includes('google-oauth-secret'));
+  assert.deepEqual(rules(scanText('notes.txt', `client ${googleSecret()}`)), ['google-oauth-secret']);
 });
 
 test('flags a literal password, secret or token assignment in YAML, properties, JSON, env and source', () => {
@@ -115,6 +117,25 @@ test('does not apply the assignment rule to lockfiles, but still applies the key
   const text = `"integrity": "sha512-abcdefghijklmnop", "token": "${literal()}"`;
   assert.deepEqual(scanText('web/package-lock.json', text), []);
   assert.deepEqual(rules(scanText('web/package-lock.json', `x ${awsKey()}`)), ['aws-access-key']);
+});
+
+test('every allowlist entry carries a reason, and the literal entries are exact', () => {
+  for (const entry of [...ALLOWED_VALUE_PREFIXES, ...ALLOWED_LITERALS]) {
+    assert.equal(typeof entry.reason, 'string');
+    assert.ok(entry.reason.length >= 20, 'a reason must say why the entry is safe: ' + JSON.stringify(entry));
+  }
+  for (const entry of ALLOWED_LITERALS) {
+    assert.ok(readFileSync(resolve(repoRoot, entry.path), 'utf8').includes(entry.value), 'stale allowlist entry: ' + entry.path);
+    assert.deepEqual(scanText(entry.path, `const t = { access_token: '${entry.value}' };`), [], 'allowed in its own file');
+    assert.equal(scanText('other/file.ts', `const t = { access_token: '${entry.value}' };`).length, 1, 'but not in another file');
+  }
+});
+
+test('a credential-shaped literal in source is flagged, a quoted sentence or an expression is not', () => {
+  assert.equal(scanText('a/B.java', `String token = "${literal()}";`).length, 1);
+  assert.deepEqual(scanText('a/B.java', 'String form = "&password=" + enc(password) + "&x=";'), []);
+  assert.deepEqual(scanText('a/B.kt', 'val secret = "stack trace at com.internal.Secret"'), []);
+  assert.deepEqual(scanText('deploy/x.sh', 'export DB_PASSWORD="$POSTGRES_PASSWORD"'), []);
 });
 
 // ---- forbidden tracked files -----------------------------------------------------------------------------------
