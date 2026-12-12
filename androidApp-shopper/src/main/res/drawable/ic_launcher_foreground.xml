@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Placeholder glyph (a simple QR-like square) inside the adaptive icon safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="@color/ic_launcher_glyph"
+        android:pathData="M34,34h16v16h-16z M58,34h16v16h-16z M34,58h16v16h-16z M58,58h8v8h-8z M66,66h8v8h-8z" />
+</vector>
