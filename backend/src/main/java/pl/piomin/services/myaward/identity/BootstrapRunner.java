@@ -16,8 +16,12 @@ import pl.piomin.services.myaward.shared.Role;
 
 /**
  * Creates the first Admin, Company and Shopper users from environment variables so that someone can sign in before
- * any invite flow exists. Idempotent: a user that already exists keeps its password and only has its roles
+ * any invite flow exists. Idempotent: a user this runner created earlier keeps its password and only has its roles
  * reconciled. A role whose email and password are both unset is skipped.
+ *
+ * <p>An account that already exists under a bootstrap email but was not created by the backend (for example a
+ * self-registered one) is never elevated: startup fails and names the role. The bootstrap also does nothing unless
+ * {@code myaward.bootstrap.enabled} is {@code true}, which the local stack sets and a real environment does not.
  *
  * <p>This is the local and development bootstrap, to be replaced by the Phase 2 admin flow. A production deployment
  * must not rely on it (see docs/PILOT-READINESS.md). It never creates a customer: customers register themselves.
@@ -43,6 +47,12 @@ public class BootstrapRunner implements ApplicationRunner {
 
     @Override
     public void run(ApplicationArguments args) {
+        if (!properties.enabled()) {
+            if (properties.hasAnyAccount()) {
+                log.warn("Bootstrap: accounts are configured but myaward.bootstrap.enabled is not true, nothing created");
+            }
+            return;
+        }
         Map<Role, Account> configured = new LinkedHashMap<>();
         Map<Role, Account> all = new LinkedHashMap<>();
         all.put(Role.ADMIN, properties.admin());
@@ -62,6 +72,10 @@ public class BootstrapRunner implements ApplicationRunner {
             EnsureResult result;
             try {
                 result = identityAdmin.ensureUser(account.email(), account.name(), account.password(), Set.of(role));
+            } catch (UnmanagedAccountException e) {
+                throw new IllegalStateException("Bootstrap refused for role " + role.claim()
+                        + ": an account with that email already exists and was not created by the backend; "
+                        + "it was left unchanged. Delete it or choose another email");
             } catch (RuntimeException e) {
                 throw new IllegalStateException(
                         "Bootstrap failed for role " + role.claim() + " (" + e.getClass().getSimpleName() + ")");

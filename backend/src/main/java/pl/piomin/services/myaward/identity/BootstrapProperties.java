@@ -7,9 +7,13 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  * Credentials of the first users, from the environment only ({@code MYAWARD_BOOTSTRAP_ADMIN_EMAIL},
  * {@code ..._PASSWORD}, {@code ..._NAME} and the same for {@code COMPANY} and {@code SHOPPER}; relaxed binding maps
  * them here, so {@code application.yml} holds no placeholder). A role with neither email nor password is skipped.
+ *
+ * <p>{@code MYAWARD_BOOTSTRAP_ENABLED} must be {@code true} for the bootstrap to do anything. It defaults to
+ * {@code false}, so a stray set of account variables in a real environment creates nothing.
  */
 @ConfigurationProperties("myaward.bootstrap")
 public record BootstrapProperties(
+        @DefaultValue("false") boolean enabled,
         @DefaultValue Account admin,
         @DefaultValue Account company,
         @DefaultValue Account shopper) {
@@ -18,6 +22,11 @@ public record BootstrapProperties(
         admin = named(admin, "Bootstrap Admin");
         company = named(company, "Bootstrap Company");
         shopper = named(shopper, "Bootstrap Shopper");
+    }
+
+    /** True when at least one role has an email or a password configured. */
+    public boolean hasAnyAccount() {
+        return !admin.isUnset() || !company.isUnset() || !shopper.isUnset();
     }
 
     private static Account named(Account account, String defaultName) {

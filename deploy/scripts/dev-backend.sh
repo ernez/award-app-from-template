@@ -29,6 +29,7 @@ export KEYCLOAK_ADMIN_CLIENT_SECRET="$MYAWARD_BACKEND_CLIENT_SECRET"
 export OIDC_ISSUER="http://localhost:8080/realms/myaward"
 export JWK_SET_URI="http://localhost:8080/realms/myaward/protocol/openid-connect/certs"
 # Optional bootstrap users (plan 01-05); exported only when set. The values are passed through, never printed.
+export MYAWARD_BOOTSTRAP_ENABLED="${MYAWARD_BOOTSTRAP_ENABLED:-false}"
 export MYAWARD_BOOTSTRAP_ADMIN_EMAIL="${MYAWARD_BOOTSTRAP_ADMIN_EMAIL:-}"
 export MYAWARD_BOOTSTRAP_ADMIN_PASSWORD="${MYAWARD_BOOTSTRAP_ADMIN_PASSWORD:-}"
 export MYAWARD_BOOTSTRAP_COMPANY_EMAIL="${MYAWARD_BOOTSTRAP_COMPANY_EMAIL:-}"

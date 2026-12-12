@@ -16,6 +16,7 @@ import org.keycloak.admin.client.KeycloakBuilder;
 import org.keycloak.admin.client.resource.RealmResource;
 import org.keycloak.admin.client.resource.RoleScopeResource;
 import org.keycloak.representations.idm.CredentialRepresentation;
+import org.keycloak.representations.idm.GroupRepresentation;
 import org.keycloak.representations.idm.RoleRepresentation;
 import org.keycloak.representations.idm.UserRepresentation;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -34,6 +35,13 @@ import pl.piomin.services.myaward.shared.Role;
 public class KeycloakIdentityAdmin implements IdentityAdmin {
 
     private static final String NO_LAST_NAME = "-";
+
+    /**
+     * Realm group whose members are the accounts this adapter created. Only members are ever reconciled: an account
+     * that exists under the same email without this membership (a self-registered customer, or an attacker's
+     * pre-registration of a staff email) is refused, never elevated and never stripped of its roles.
+     */
+    static final String PROVISIONED_GROUP = "backend-provisioned";
 
     private final KeycloakAdminProperties properties;
     private Keycloak client;
@@ -63,6 +71,12 @@ public class KeycloakIdentityAdmin implements IdentityAdmin {
                 user = findUser(realm, normalized);
             }
             String id = user.orElseThrow(() -> new IdentityAdminException("Keycloak ensure user failed")).getId();
+            if (created) {
+                markProvisioned(realm, id);
+            } else if (!isProvisioned(realm, id)) {
+                // Nothing has been changed yet: no role, no password, no group membership.
+                throw new UnmanagedAccountException();
+            }
             boolean changed = reconcileRoles(realm, id, roles);
             if (created) {
                 return EnsureResult.CREATED;
@@ -95,6 +109,51 @@ public class KeycloakIdentityAdmin implements IdentityAdmin {
             client.close();
             client = null;
         }
+    }
+
+    private boolean isProvisioned(RealmResource realm, String userId) {
+        for (GroupRepresentation group : realm.users().get(userId).groups()) {
+            if (PROVISIONED_GROUP.equals(group.getName())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Adds the new user to the provisioned group; when that fails the user is removed again, never left unmarked. */
+    private void markProvisioned(RealmResource realm, String userId) {
+        try {
+            realm.users().get(userId).joinGroup(provisionedGroupId(realm));
+        } catch (RuntimeException e) {
+            try (Response ignored = realm.users().delete(userId)) {
+                // best effort: an unmarked leftover is refused on the next run, never elevated
+            } catch (RuntimeException ignoredToo) {
+                // the original failure is the one to report
+            }
+            throw e;
+        }
+    }
+
+    private String provisionedGroupId(RealmResource realm) {
+        for (GroupRepresentation group : realm.groups().groups(PROVISIONED_GROUP, true, 0, 10, true)) {
+            if (PROVISIONED_GROUP.equals(group.getName())) {
+                return group.getId();
+            }
+        }
+        GroupRepresentation group = new GroupRepresentation();
+        group.setName(PROVISIONED_GROUP);
+        try (Response response = realm.groups().add(group)) {
+            int status = response.getStatus();
+            if (status != Response.Status.CREATED.getStatusCode() && status != Response.Status.CONFLICT.getStatusCode()) {
+                throw new IdentityAdminException("Keycloak create group failed", status);
+            }
+        }
+        for (GroupRepresentation found : realm.groups().groups(PROVISIONED_GROUP, true, 0, 10, true)) {
+            if (PROVISIONED_GROUP.equals(found.getName())) {
+                return found.getId();
+            }
+        }
+        throw new IdentityAdminException("Keycloak create group failed");
     }
 
     private boolean create(RealmResource realm, String email, String displayName, String password) {

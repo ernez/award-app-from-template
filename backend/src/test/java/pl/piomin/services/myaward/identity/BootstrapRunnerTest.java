@@ -6,10 +6,13 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.DefaultApplicationArguments;
+import org.springframework.boot.context.properties.bind.Binder;
+import org.springframework.boot.context.properties.source.MapConfigurationPropertySource;
 import pl.piomin.services.myaward.identity.BootstrapProperties.Account;
 import pl.piomin.services.myaward.identity.IdentityAdmin.EnsureResult;
 import pl.piomin.services.myaward.shared.Role;
@@ -28,14 +31,14 @@ class BootstrapRunnerTest {
 
     @Test
     void nothingConfiguredMakesNoCall() {
-        run(new BootstrapProperties(NONE, NONE, NONE));
+        run(new BootstrapProperties(true, NONE, NONE, NONE));
 
         assertThat(admin.calls).isEmpty();
     }
 
     @Test
     void onlyAdminConfiguredMakesOneCallWithExactlyAdmin() {
-        run(new BootstrapProperties(account("admin@example.test", PASSWORD_A), NONE, NONE));
+        run(new BootstrapProperties(true, account("admin@example.test", PASSWORD_A), NONE, NONE));
 
         assertThat(admin.calls).hasSize(1);
         assertThat(admin.calls.get(0).roles()).containsExactly(Role.ADMIN);
@@ -45,7 +48,7 @@ class BootstrapRunnerTest {
 
     @Test
     void allThreeConfiguredMakeThreeCallsAndNeverCustomer() {
-        run(new BootstrapProperties(
+        run(new BootstrapProperties(true,
                 account("admin@example.test", PASSWORD_A),
                 account("company@example.test", PASSWORD_B),
                 account("shopper@example.test", PASSWORD_C)));
@@ -59,52 +62,103 @@ class BootstrapRunnerTest {
 
     @Test
     void configuredNameOverridesTheDefault() {
-        run(new BootstrapProperties(new Account("admin@example.test", PASSWORD_A, "Ada Admin"), NONE, NONE));
+        run(new BootstrapProperties(true, new Account("admin@example.test", PASSWORD_A, "Ada Admin"), NONE, NONE));
 
         assertThat(admin.calls.get(0).displayName()).isEqualTo("Ada Admin");
+    }
+
+    @Test
+    void disabledBootstrapMakesNoCallEvenWithEveryAccountConfigured() {
+        run(new BootstrapProperties(false,
+                account("admin@example.test", PASSWORD_A),
+                account("company@example.test", PASSWORD_B),
+                account("shopper@example.test", PASSWORD_C)));
+
+        assertThat(admin.calls).isEmpty();
+    }
+
+    @Test
+    void theFlagDefaultsToDisabledWhenOnlyAccountVariablesAreSet() {
+        Map<String, String> accountsOnly = Map.of(
+                "myaward.bootstrap.admin.email", "admin@example.test",
+                "myaward.bootstrap.admin.password", PASSWORD_A);
+
+        BootstrapProperties bound = bind(accountsOnly);
+
+        assertThat(bound.enabled()).isFalse();
+        assertThat(bound.hasAnyAccount()).isTrue();
+        run(bound);
+        assertThat(admin.calls).isEmpty();
+    }
+
+    @Test
+    void theFlagEnablesTheBootstrapOnlyWhenExplicitlyTrue() {
+        Map<String, String> enabled = Map.of(
+                "myaward.bootstrap.enabled", "true",
+                "myaward.bootstrap.admin.email", "admin@example.test",
+                "myaward.bootstrap.admin.password", PASSWORD_A);
+
+        run(bind(enabled));
+
+        assertThat(admin.calls).hasSize(1);
+        assertThat(bind(Map.of("myaward.bootstrap.enabled", "false")).enabled()).isFalse();
+    }
+
+    @Test
+    void anExistingAccountThatTheBackendDidNotCreateStopsStartupNamingTheRoleButNotTheEmailOrPassword() {
+        admin.failure = new UnmanagedAccountException();
+        BootstrapProperties properties = new BootstrapProperties(true, account("admin@example.test", PASSWORD_A), NONE, NONE);
+
+        assertThatThrownBy(() -> run(properties))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("admin")
+                .hasMessageContaining("was not created by the backend")
+                .hasMessageNotContaining("admin@example.test")
+                .hasMessageNotContaining(PASSWORD_A)
+                .hasNoCause();
     }
 
     @Test
     void secondRunWhereEverythingIsUnchangedDoesNotFail() {
         admin.result = EnsureResult.UNCHANGED;
 
-        assertThatCode(() -> run(new BootstrapProperties(account("admin@example.test", PASSWORD_A), NONE, NONE)))
+        assertThatCode(() -> run(new BootstrapProperties(true, account("admin@example.test", PASSWORD_A), NONE, NONE)))
                 .doesNotThrowAnyException();
         assertThat(admin.calls).hasSize(1);
     }
 
     @Test
     void emailWithoutPasswordIsRefusedNamingTheRole() {
-        assertRefused(new BootstrapProperties(NONE, new Account("company@example.test", null, null), NONE), "company");
+        assertRefused(new BootstrapProperties(true, NONE, new Account("company@example.test", null, null), NONE), "company");
     }
 
     @Test
     void passwordWithoutEmailIsRefusedNamingTheRole() {
-        assertRefused(new BootstrapProperties(NONE, NONE, new Account(null, PASSWORD_C, null)), "shopper");
+        assertRefused(new BootstrapProperties(true, NONE, NONE, new Account(null, PASSWORD_C, null)), "shopper");
     }
 
     @Test
     void passwordOfElevenCharactersIsRefused() {
         String elevenChars = PASSWORD_B.substring(0, 11);
 
-        assertRefused(new BootstrapProperties(account("admin@example.test", elevenChars), NONE, NONE), "admin", elevenChars);
+        assertRefused(new BootstrapProperties(true, account("admin@example.test", elevenChars), NONE, NONE), "admin", elevenChars);
     }
 
     @Test
     void passwordOfTwelveCharactersIsAccepted() {
-        run(new BootstrapProperties(account("admin@example.test", PASSWORD_C.substring(0, 12)), NONE, NONE));
+        run(new BootstrapProperties(true, account("admin@example.test", PASSWORD_C.substring(0, 12)), NONE, NONE));
 
         assertThat(admin.calls).hasSize(1);
     }
 
     @Test
     void emailWithoutAtSignIsRefused() {
-        assertRefused(new BootstrapProperties(account("not-an-email", PASSWORD_A), NONE, NONE), "admin");
+        assertRefused(new BootstrapProperties(true, account("not-an-email", PASSWORD_A), NONE, NONE), "admin");
     }
 
     @Test
     void oneEmailForTwoRolesIsRefusedEvenWhenTheCaseDiffers() {
-        BootstrapProperties properties = new BootstrapProperties(
+        BootstrapProperties properties = new BootstrapProperties(true,
                 account("same@example.test", PASSWORD_A), account("SAME@example.test", PASSWORD_B), NONE);
 
         assertRefused(properties, "admin");
@@ -113,7 +167,7 @@ class BootstrapRunnerTest {
 
     @Test
     void misconfigurationCreatesNothingEvenWhenAnEarlierRoleIsValid() {
-        BootstrapProperties properties = new BootstrapProperties(
+        BootstrapProperties properties = new BootstrapProperties(true,
                 account("admin@example.test", PASSWORD_A), new Account("company@example.test", null, null), NONE);
 
         assertRefused(properties, "company");
@@ -124,7 +178,7 @@ class BootstrapRunnerTest {
     void failureOfTheIdentityProviderIsWrappedWithoutPasswordOrCauseMessage() {
         String causeMessage = "provider said: password " + PASSWORD_A + " rejected";
         admin.failure = new IdentityAdminException(causeMessage, 500);
-        BootstrapProperties properties = new BootstrapProperties(account("admin@example.test", PASSWORD_A), NONE, NONE);
+        BootstrapProperties properties = new BootstrapProperties(true, account("admin@example.test", PASSWORD_A), NONE, NONE);
 
         assertThatThrownBy(() -> run(properties))
                 .isInstanceOf(IllegalStateException.class)
@@ -137,7 +191,7 @@ class BootstrapRunnerTest {
 
     @Test
     void propertiesToStringMasksThePasswordAndTheEmail() {
-        BootstrapProperties properties = new BootstrapProperties(
+        BootstrapProperties properties = new BootstrapProperties(true,
                 account("admin@example.test", PASSWORD_A), account("company@example.test", PASSWORD_B), NONE);
 
         assertThat(properties.toString())
@@ -148,6 +202,10 @@ class BootstrapRunnerTest {
         assertThat(new Account("admin@example.test", PASSWORD_A, "Ada").toString())
                 .doesNotContain(PASSWORD_A)
                 .contains("password=***");
+    }
+
+    private static BootstrapProperties bind(Map<String, String> source) {
+        return new Binder(new MapConfigurationPropertySource(source)).bindOrCreate("myaward.bootstrap", BootstrapProperties.class);
     }
 
     private void run(BootstrapProperties properties) {

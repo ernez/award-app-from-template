@@ -37,6 +37,7 @@ class BootstrapStartupIT {
 
     @DynamicPropertySource
     static void bootstrapProperties(DynamicPropertyRegistry registry) {
+        registry.add("myaward.bootstrap.enabled", () -> "true");
         registry.add("myaward.bootstrap.admin.email", () -> ADMIN_EMAIL);
         registry.add("myaward.bootstrap.admin.password", () -> ADMIN_PASSWORD);
         registry.add("myaward.bootstrap.company.email", () -> COMPANY_EMAIL);

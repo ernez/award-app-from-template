@@ -6,10 +6,16 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import jakarta.ws.rs.core.Response;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.keycloak.admin.client.Keycloak;
+import org.keycloak.representations.idm.CredentialRepresentation;
+import org.keycloak.representations.idm.UserRepresentation;
+import org.springframework.boot.DefaultApplicationArguments;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -29,6 +35,7 @@ import pl.piomin.services.myaward.support.KeycloakTokenClient;
 class IdentityAdminIT {
 
     static final String SHOPPER_REDIRECT = "pl.piomin.services.myaward.shopper://oauth/callback";
+    static final String CUSTOMER_REDIRECT = "pl.piomin.services.myaward.customer://oauth/callback";
 
     @Autowired
     IdentityAdmin identityAdmin;
@@ -114,6 +121,102 @@ class IdentityAdminIT {
         identityAdmin.ensureUser(customer, "Cora Customer", newPassword(), Set.of(Role.CUSTOMER));
 
         assertThat(identityAdmin.findRoles(customer)).contains(Set.of(Role.CUSTOMER));
+    }
+
+    @Test
+    void preRegisteredAccountWithTheStaffEmailIsRefusedAndKeepsItsPasswordAndRoles() {
+        // Someone registered the staff email on the open login page before the backend first ran with it.
+        String email = uniqueEmail("preregistered");
+        String attackerPassword = newPassword();
+        String bootstrapPassword = newPassword();
+        createSelfRegisteredCustomer(email, attackerPassword);
+
+        assertThatThrownBy(() -> identityAdmin.ensureUser(email, "Bootstrap Admin", bootstrapPassword, Set.of(Role.ADMIN)))
+                .isInstanceOf(UnmanagedAccountException.class)
+                .hasMessageNotContaining(email)
+                .hasMessageNotContaining(bootstrapPassword)
+                .hasNoCause();
+
+        assertThat(identityAdmin.findRoles(email)).contains(Set.of(Role.CUSTOMER));
+        assertThat(tokens.signIn("myaward-customer", CUSTOMER_REDIRECT, email, attackerPassword)).isNotBlank();
+        assertThatThrownBy(() -> tokens.signIn("myaward-customer", CUSTOMER_REDIRECT, email, bootstrapPassword))
+                .isInstanceOf(KeycloakTokenClient.LoginRefusedException.class);
+    }
+
+    @Test
+    void realCustomerSharingABootstrapEmailKeepsTheCustomerRoleForEveryStaffRole() {
+        for (Role staff : new Role[] {Role.ADMIN, Role.COMPANY, Role.SHOPPER}) {
+            String email = uniqueEmail("customer-" + staff.claim());
+            createSelfRegisteredCustomer(email, newPassword());
+
+            assertThatThrownBy(() -> identityAdmin.ensureUser(email, "Someone", newPassword(), Set.of(staff)))
+                    .as("staff role %s", staff.claim())
+                    .isInstanceOf(UnmanagedAccountException.class);
+
+            assertThat(identityAdmin.findRoles(email)).as("roles after the refusal").contains(Set.of(Role.CUSTOMER));
+        }
+    }
+
+    @Test
+    void bootstrapRunnerStopsStartupOnAPreRegisteredAccountAndGrantsNothing() {
+        String email = uniqueEmail("runner-preregistered");
+        createSelfRegisteredCustomer(email, newPassword());
+        String password = newPassword();
+        BootstrapProperties properties = new BootstrapProperties(true,
+                new BootstrapProperties.Account(email, password, null),
+                new BootstrapProperties.Account(null, null, null),
+                new BootstrapProperties.Account(null, null, null));
+
+        assertThatThrownBy(() -> new BootstrapRunner(identityAdmin, properties).run(new DefaultApplicationArguments()))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("admin")
+                .hasMessageContaining("was not created by the backend")
+                .hasMessageNotContaining(email)
+                .hasMessageNotContaining(password);
+
+        assertThat(identityAdmin.findRoles(email)).contains(Set.of(Role.CUSTOMER));
+    }
+
+    @Test
+    void accountCreatedByThePortIsMarkedAndAReRunReconcilesItWhileAnUnmarkedTwinIsNot() {
+        String email = uniqueEmail("marked");
+        identityAdmin.ensureUser(email, "Mark Marked", newPassword(), Set.of(Role.SHOPPER));
+
+        try (Keycloak master = KeycloakContainerConfig.masterAdmin()) {
+            String id = master.realm(KeycloakContainerConfig.REALM).users().searchByEmail(email, true).get(0).getId();
+            assertThat(master.realm(KeycloakContainerConfig.REALM).users().get(id).groups())
+                    .extracting(group -> group.getName())
+                    .containsExactly(KeycloakIdentityAdmin.PROVISIONED_GROUP);
+            // Removing the mark makes the very same account foreign to the port: it is refused from now on.
+            for (var group : master.realm(KeycloakContainerConfig.REALM).users().get(id).groups()) {
+                master.realm(KeycloakContainerConfig.REALM).users().get(id).leaveGroup(group.getId());
+            }
+        }
+
+        assertThatThrownBy(() -> identityAdmin.ensureUser(email, "Mark Marked", newPassword(), Set.of(Role.ADMIN)))
+                .isInstanceOf(UnmanagedAccountException.class);
+        assertThat(identityAdmin.findRoles(email)).contains(Set.of(Role.SHOPPER));
+    }
+
+    /** What the open registration page produces: an enabled user with a password and the realm default role. */
+    private static void createSelfRegisteredCustomer(String email, String password) {
+        try (Keycloak master = KeycloakContainerConfig.masterAdmin()) {
+            CredentialRepresentation credential = new CredentialRepresentation();
+            credential.setType(CredentialRepresentation.PASSWORD);
+            credential.setValue(password);
+            credential.setTemporary(false);
+            UserRepresentation user = new UserRepresentation();
+            user.setUsername(email);
+            user.setEmail(email);
+            user.setFirstName("Pre");
+            user.setLastName("Registered");
+            user.setEnabled(true);
+            user.setEmailVerified(false);
+            user.setCredentials(List.of(credential));
+            try (Response response = master.realm(KeycloakContainerConfig.REALM).users().create(user)) {
+                assertThat(response.getStatus()).isEqualTo(201);
+            }
+        }
     }
 
     @Test

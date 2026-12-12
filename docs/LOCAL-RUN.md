@@ -61,7 +61,9 @@ OIDC_ISSUER=http://localhost:8080/realms/myaward API_BASE_URL=http://localhost:8
 
 ## 6. Bootstrap users and signing in
 
-With `MYAWARD_BOOTSTRAP_*` set in `deploy/.env` (the example values are filled in), the backend creates one user per role on first start, idempotently: an existing user keeps its password and only has its roles reconciled. Staff users never hold the `customer` role.
+With `MYAWARD_BOOTSTRAP_ENABLED=true` and `MYAWARD_BOOTSTRAP_*` set in `deploy/.env` (the example file has both), the backend creates one user per role on first start, idempotently. Without `MYAWARD_BOOTSTRAP_ENABLED=true` the bootstrap does nothing (it logs a warning when accounts are configured), so a stray set of variables in another environment creates no account. Staff users never hold the `customer` role.
+
+The bootstrap only ever manages accounts it created itself (they are members of the realm group `backend-provisioned`). A user that already exists under a bootstrap email but was not created by the backend, for example one registered on the open login page, is never given a role and keeps its password: startup stops with a message that names the role. Delete that account in the Keycloak console (or use another email) and start again. If you copied `deploy/.env` before this setting existed, add `MYAWARD_BOOTSTRAP_ENABLED=true` to it.
 
 | Role | Variables | Signs in on |
 |------|-----------|-------------|
@@ -123,6 +125,7 @@ Receipt discovery (collecting and decoding real fiscal receipts, RCPT-08) has it
 | `KEYCLOAK_REALM` | backend | no | realm name (default `myaward`) |
 | `KEYCLOAK_ADMIN_CLIENT_ID` | backend | no | admin client (default `myaward-backend`) |
 | `KEYCLOAK_ADMIN_CLIENT_SECRET` | backend | yes | the client's secret (same value as `MYAWARD_BACKEND_CLIENT_SECRET`) |
+| `MYAWARD_BOOTSTRAP_ENABLED` | backend | no | `true` switches the first-user bootstrap on; default `false` (local stack only) |
 | `MYAWARD_BOOTSTRAP_ADMIN_EMAIL`, `_COMPANY_EMAIL`, `_SHOPPER_EMAIL` | backend | no | first users' emails (all three roles distinct; unset skips the role) |
 | `MYAWARD_BOOTSTRAP_ADMIN_PASSWORD`, `_COMPANY_PASSWORD`, `_SHOPPER_PASSWORD` | backend | yes | their passwords (at least 12 characters) |
 | `BACKEND_URL` | web image (run time) | no | where nginx forwards `/api/`, no path |
@@ -138,6 +141,6 @@ Receipt discovery (collecting and decoding real fiscal receipts, RCPT-08) has it
 - **Android cannot reach the stack.** `adb reverse` forwards are lost when the cable is unplugged or `adb` restarts; run both commands again. `adb reverse --list` shows them.
 - **Cleartext HTTP blocked.** Only debug builds allow cleartext to localhost. A release build needs an https issuer and API address.
 - **The Keycloak login page shows a Register link, also for the Admin web.** Known and tracked in `docs/PILOT-READINESS.md` (item 4): self-registration is visible on every client. A stranger can create only a `customer` account, which the web app refuses.
-- **Backend does not start with a bootstrap message.** An email without a password (or the reverse), a password under 12 characters, an email without `@`, or one email for two roles stops startup; the message names the role. Nothing is created on a misconfiguration.
+- **Backend does not start with a bootstrap message.** An email without a password (or the reverse), a password under 12 characters, an email without `@`, or one email for two roles stops startup; the message names the role. Nothing is created on a misconfiguration. The same happens when an account with a bootstrap email already exists that the backend did not create (see section 6); nothing is changed on it.
 - **`up --wait` says the backend is unhealthy.** Read `docker compose --env-file deploy/.env -f deploy/docker-compose.yml --profile app logs backend`. The usual cause is a wrong `MYAWARD_BACKEND_CLIENT_SECRET` (`keycloak-init` and the backend must see the same value) or a port already in use.
 - **Playwright or integration tests cannot find Docker.** Start Docker first; Testcontainers needs the daemon.

@@ -55,3 +55,6 @@ rejects('brute force protection off', (r) => { r.bruteForceProtected = false; },
 rejects('access token lifespan too long', (r) => { r.accessTokenLifespan = 3600; }, /accessTokenLifespan/);
 rejects('Facebook identity provider added', (r) => { r.identityProviders.push({ alias: 'facebook', providerId: 'facebook', config: {} }); }, /exactly google/);
 rejects('a real host in a redirect URI', (r) => { client(r, 'myaward-ui').redirectUris.push('https://app.example.com/*'); }, /not allowed \(only localhost\)/);
+rejects('provisioned marker group removed (the backend would create it, but the file must declare it)', (r) => { delete r.groups; }, /realm groups must be exactly backend-provisioned/);
+rejects('an extra realm group', (r) => { r.groups.push({ name: 'admins' }); }, /realm groups must be exactly/);
+rejects('the marker group carries a role mapping (membership would then grant a role)', (r) => { r.groups[0].realmRoles = ['admin']; }, /only a marker/);

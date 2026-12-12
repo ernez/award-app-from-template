@@ -93,6 +93,14 @@ export function validateRealm(realm) {
   if (!Array.isArray(realm.defaultRoles) || !same(realm.defaultRoles, ['customer'])) err('defaultRoles must be exactly ["customer"] (legacy field)');
   if ('defaultRole' in realm) err('the defaultRole composite must not be used (import drops customer silently)');
 
+  // Accounts created by the backend are marked by membership of this group; the backend reconciles roles only for
+  // members, so an account it did not create (a pre-registration of a staff email) is never elevated (review CR-02).
+  const groupNames = (realm.groups ?? []).map((g) => g.name);
+  if (!same(groupNames, ['backend-provisioned'])) err(`realm groups must be exactly backend-provisioned, found [${sorted(groupNames).join(', ')}]`);
+  for (const g of realm.groups ?? []) {
+    if ((g.realmRoles ?? []).length > 0 || (g.subGroups ?? []).length > 0) err(`group ${g.name} must carry no role mapping and no subgroup (it is only a marker)`);
+  }
+
   // Clients
   const clients = realm.clients ?? [];
   const byId = Object.fromEntries(clients.map((c) => [c.clientId, c]));

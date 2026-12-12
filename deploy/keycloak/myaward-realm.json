@@ -22,6 +22,9 @@
     ]
   },
   "defaultRoles": ["customer"],
+  "groups": [
+    { "name": "backend-provisioned" }
+  ],
   "scopeMappings": [
     { "client": "myaward-customer", "roles": ["customer"] },
     { "client": "myaward-shopper", "roles": ["shopper"] },

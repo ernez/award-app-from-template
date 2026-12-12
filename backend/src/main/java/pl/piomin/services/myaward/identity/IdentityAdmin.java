@@ -15,7 +15,7 @@ public interface IdentityAdmin {
     enum EnsureResult {
         /** The user did not exist and was created with the given password and roles. */
         CREATED,
-        /** The user existed and only its role mappings were changed. */
+        /** The user was created earlier by this port and only its role mappings were changed. */
         ROLES_RECONCILED,
         /** The user existed and already held exactly the requested roles. */
         UNCHANGED
@@ -28,7 +28,12 @@ public interface IdentityAdmin {
      * roles and no others, in particular a staff user never also holds {@link Role#CUSTOMER}. The password applies
      * only when the user is created; an existing user's password is never changed.
      *
+     * <p>Only an account that this port created earlier is ever reconciled. An account that exists under the email but
+     * was not created by this port (a self-registered customer, or a pre-registration of a staff email) is refused
+     * with {@link UnmanagedAccountException}: no role is granted or removed and the password is untouched.
+     *
      * @throws IllegalArgumentException when the email has no {@code @}, the roles are empty or the password is blank
+     * @throws UnmanagedAccountException when an account with the email exists that this port did not create
      * @throws IdentityAdminException   when the identity provider refuses or cannot be reached
      */
     EnsureResult ensureUser(String email, String displayName, String initialPassword, Set<Role> roles);
