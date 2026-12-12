@@ -19,7 +19,9 @@ import kotlin.time.Duration.Companion.milliseconds
  * longer than the window, or for a different payload, the scan counts and replaces the payload.
  * A clock that moved backwards counts as a gap, so a repeat is never suppressed indefinitely.
  *
- * Only the last payload is held; nothing is logged and no history exists (T-01-40).
+ * Only the last payload is held; nothing is logged and no history exists (T-01-40). The view model
+ * outlives the screen's composition (it survives a rotation, which keeps a held scan); [leave] is
+ * what forgets the payload when the screen is closed.
  */
 class ScannerTestViewModel(
     private val clock: Clock = Clock.System,
@@ -53,9 +55,28 @@ class ScannerTestViewModel(
         }
     }
 
-    /** Forgets the last payload and goes back to scanning. */
+    /**
+     * The user's "Clear" action: forgets the last payload and any recorded error and keeps scanning.
+     * It never changes the permission-driven phase: without the camera permission the state stays
+     * [ScannerTestState.Idle] or [ScannerTestState.NeedsPermission].
+     */
     fun clear() {
-        mutableState.value = ScannerTestState.Scanning()
+        mutableState.update { current ->
+            when (current) {
+                is ScannerTestState.Result, is ScannerTestState.Scanning -> ScannerTestState.Scanning()
+                is ScannerTestState.Idle, is ScannerTestState.NeedsPermission -> current
+            }
+        }
+    }
+
+    /**
+     * Called when the screen is really left (Back, or the session ended), not when it is only
+     * recreated by a configuration change such as a rotation: forgets the payload and returns to
+     * [ScannerTestState.Idle], so the next visit starts from the then-current camera permission
+     * ([onPermission]) and never shows the camera preview before that result is known.
+     */
+    fun leave() {
+        mutableState.value = ScannerTestState.Idle
     }
 
     private fun decoded(

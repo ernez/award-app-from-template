@@ -19,7 +19,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -60,8 +59,8 @@ import pl.piomin.services.myaward.shopper.resources.scanner_test_waiting
  * It is reachable only from the signed-in Shopper app and is replaced in Phase 3.
  *
  * The payload may contain buyer data: it is shown on screen only, never logged, and copied to the
- * clipboard only when the user taps the copy button (T-01-40). The state is cleared when the
- * screen is left, so no payload outlives it.
+ * clipboard only when the user taps the copy button (T-01-40). The caller forgets the payload when
+ * the screen is left for good (Back or the session ending); a rotation keeps a held scan.
  */
 @Composable
 fun ScannerTestScreen(
@@ -72,8 +71,10 @@ fun ScannerTestScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val permission = rememberCameraPermission()
 
+    // The screen is recomposed from scratch on a rotation; the view model keeps the state, and
+    // the permission result decides what it shows. Forgetting the payload is the caller's job
+    // when the screen is really left (ScannerTestViewModel.leave).
     LaunchedEffect(permission.granted) { viewModel.onPermission(permission.granted) }
-    DisposableEffect(viewModel) { onDispose { viewModel.clear() } }
 
     AppTheme {
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -102,7 +103,9 @@ fun ScannerTestScreen(
                         is ScannerTestState.Result -> shown.error
                         else -> null
                     }
-                if (state is ScannerTestState.Scanning || state is ScannerTestState.Result) {
+                // KScan neither requests nor checks the permission, so the preview is mounted only when it
+                // is granted, regardless of what the held state says for the frame before the effect runs.
+                if (permission.granted && (state is ScannerTestState.Scanning || state is ScannerTestState.Result)) {
                     ScanningContent(scanner, viewModel::onScan, error)
                 }
                 when (val shown = state) {

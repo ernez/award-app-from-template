@@ -169,6 +169,80 @@ class ScannerTestViewModelTest {
     }
 
     @Test
+    fun `clear drops a recorded scan error and keeps scanning`() {
+        viewModel.onPermission(granted = true)
+        viewModel.onScan(ScanResult.Failed("glitch"))
+
+        viewModel.clear()
+
+        assertEquals(ScannerTestState.Scanning(), viewModel.state.value)
+    }
+
+    @Test
+    fun `clear never starts scanning without the camera permission`() {
+        viewModel.onPermission(granted = false)
+
+        viewModel.clear()
+
+        assertSame(ScannerTestState.NeedsPermission, viewModel.state.value)
+    }
+
+    @Test
+    fun `clear before the permission was reported stays idle`() {
+        viewModel.clear()
+
+        assertSame(ScannerTestState.Idle, viewModel.state.value)
+    }
+
+    @Test
+    fun `leaving while the permission is denied does not turn into scanning on the next visit`() {
+        viewModel.onPermission(granted = false)
+
+        viewModel.leave()
+
+        // The state a re-entered screen composes with: no preview until the permission result arrives.
+        assertSame(ScannerTestState.Idle, viewModel.state.value)
+        viewModel.onPermission(granted = false)
+        assertSame(ScannerTestState.NeedsPermission, viewModel.state.value)
+    }
+
+    @Test
+    fun `leaving forgets the payload and a re-entry with permission starts a fresh scan`() {
+        viewModel.onPermission(granted = true)
+        viewModel.onScan(decoded("A"))
+
+        viewModel.leave()
+
+        assertSame(ScannerTestState.Idle, viewModel.state.value)
+        viewModel.onPermission(granted = true)
+        assertEquals(ScannerTestState.Scanning(), viewModel.state.value)
+        viewModel.onScan(decoded("A"))
+        assertEquals(1, result().count)
+    }
+
+    @Test
+    fun `a rotation keeps a held scan because the screen reports the permission again`() {
+        viewModel.onPermission(granted = true)
+        viewModel.onScan(decoded("A"))
+        val held = result()
+
+        // Rotation recomposes the screen, which reports the (unchanged) permission once more.
+        viewModel.onPermission(granted = true)
+
+        assertEquals(held, viewModel.state.value)
+    }
+
+    @Test
+    fun `a permission revoked while a scan is held drops the scan`() {
+        viewModel.onPermission(granted = true)
+        viewModel.onScan(decoded("A"))
+
+        viewModel.onPermission(granted = false)
+
+        assertSame(ScannerTestState.NeedsPermission, viewModel.state.value)
+    }
+
+    @Test
     fun `after clear the same payload counts as a first scan again`() {
         viewModel.onPermission(granted = true)
         viewModel.onScan(decoded("A"))

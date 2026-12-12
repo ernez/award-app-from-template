@@ -14,6 +14,7 @@ import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import pl.piomin.services.myaward.shared.auth.AppIdentity
 import pl.piomin.services.myaward.shared.scanner.QrScanner
+import pl.piomin.services.myaward.shared.scanner.ScannerTestViewModel
 import pl.piomin.services.myaward.shared.session.SessionState
 import pl.piomin.services.myaward.shared.session.SessionViewModel
 import pl.piomin.services.myaward.shared.ui.AppRoot
@@ -31,15 +32,22 @@ fun ShopperApp(viewModel: SessionViewModel) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val signedIn = state is SessionState.SignedIn
     var scannerOpen by rememberSaveable { mutableStateOf(false) }
+    // Activity-scoped: it survives a rotation, which keeps a held scan. Leaving the screen for good
+    // (Back, or the session ending) is the only place the payload is forgotten (closeScanner).
+    val scannerViewModel: ScannerTestViewModel = koinViewModel()
+    val closeScanner = {
+        scannerViewModel.leave()
+        scannerOpen = false
+    }
 
     // A session that ends while the scanner is open must not reopen it at the next sign-in.
-    LaunchedEffect(signedIn) { if (!signedIn) scannerOpen = false }
+    LaunchedEffect(signedIn) { if (!signedIn) closeScanner() }
 
     if (scannerOpen && signedIn) {
         ScannerTestScreen(
-            viewModel = koinViewModel(),
+            viewModel = scannerViewModel,
             scanner = koinInject<QrScanner>(),
-            onBack = { scannerOpen = false },
+            onBack = closeScanner,
         )
     } else {
         AppRoot(
