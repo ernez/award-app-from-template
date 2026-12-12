@@ -1,0 +1,103 @@
+# iOS check, Gradle level only. No Xcode host project exists in Phase 1 (research open question 3), so xcodebuild is
+# NOT run: this job runs the shared iOS simulator tests and links the two Compose frameworks on a macOS runner.
+# Xcode host projects, xcodebuild, iOS sign-in and scanning are tracked in docs/PILOT-READINESS.md.
+# The first runs on a macOS runner may need fix-forward changes (Xcode selection, simulator availability, Kotlin/Native
+# downloads); docs/CI.md records the limits. macOS minutes are billed at a higher rate than Linux minutes.
+name: ios
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - 'shared/**'
+      - 'composeApp-*/**'
+      - 'androidApp-*/**'
+      - 'gradle/**'
+      - '*.gradle.kts'
+      - 'gradle.properties'
+      - 'gradlew'
+      - 'contract/**'
+      - '.github/workflows/ios.yml'
+  pull_request:
+    paths:
+      - 'shared/**'
+      - 'composeApp-*/**'
+      - 'androidApp-*/**'
+      - 'gradle/**'
+      - '*.gradle.kts'
+      - 'gradle.properties'
+      - 'gradlew'
+      - 'contract/**'
+      - '.github/workflows/ios.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ios:
+    name: iOS simulator tests and framework link (Gradle)
+    runs-on: macos-26
+    timeout-minutes: 75
+    env:
+      OIDC_ISSUER: http://localhost:8080/realms/myaward
+      API_BASE_URL: http://localhost:8081
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The image contents were not verified when this file was written, so print what exists and select the newest.
+      - name: Select the newest Xcode
+        run: |
+          set -euo pipefail
+          echo "Installed Xcode versions:"
+          find /Applications -maxdepth 1 -name 'Xcode*.app'
+          echo "Currently selected: $(xcode-select -p)"
+          NEWEST="$(find /Applications -maxdepth 1 -name 'Xcode_*.app' | sort -V | tail -n 1)"
+          echo "Selecting ${NEWEST}"
+          sudo xcode-select -s "${NEWEST}/Contents/Developer"
+          xcodebuild -version
+          xcrun simctl list runtimes
+
+      - name: Set up Temurin JDK 21
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/master' }}
+
+      - name: Cache Kotlin/Native
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.konan
+          key: konan-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}
+          restore-keys: konan-${{ runner.os }}-
+
+      # The Android library targets are configured even for an iOS-only run, so the platform must resolve.
+      - name: Install the Android SDK platform
+        run: |
+          set -euo pipefail
+          SDKMANAGER="${ANDROID_HOME:-}/cmdline-tools/latest/bin/sdkmanager"
+          if [ -x "${SDKMANAGER}" ]; then
+            yes | "${SDKMANAGER}" --licenses > /dev/null || true
+            "${SDKMANAGER}" "platforms;android-37.1"
+          else
+            echo "sdkmanager not found at ${SDKMANAGER}; relying on the Gradle build to resolve the platform"
+          fi
+
+      - name: iOS simulator tests and framework link
+        run: >-
+          ./gradlew --no-daemon
+          :shared:iosSimulatorArm64Test
+          :composeApp-customer:linkDebugFrameworkIosSimulatorArm64
+          :composeApp-shopper:linkDebugFrameworkIosSimulatorArm64

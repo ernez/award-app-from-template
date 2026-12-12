@@ -1,0 +1,90 @@
+# Container images: build the backend and web images exactly as a deploy would, run a brief smoke check on each,
+# and stop there. Nothing is published, no account is used and nothing is deployed (D-14: hosting is undecided).
+# Local equivalent:
+#   docker build -f backend/Dockerfile -t myaward-backend:ci .
+#   docker build -f web/Dockerfile -t myaward-web:ci .
+# Both builds use the REPOSITORY ROOT as context because they read contract/openapi.json (plan 01-13).
+name: images
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - 'backend/**'
+      - 'web/**'
+      - 'contract/**'
+      - 'deploy/**'
+      - '.github/workflows/images.yml'
+  pull_request:
+    paths:
+      - 'backend/**'
+      - 'web/**'
+      - 'contract/**'
+      - 'deploy/**'
+      - '.github/workflows/images.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: images-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: build and smoke check both images
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      DOCKER_BUILDKIT: '1'
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build the backend image
+        run: docker build -f backend/Dockerfile -t myaward-backend:ci .
+
+      # Public values only; they are baked into the browser bundle by design.
+      - name: Build the web image
+        run: >-
+          docker build -f web/Dockerfile -t myaward-web:ci
+          --build-arg VITE_OIDC_AUTHORITY=http://localhost:8080/realms/myaward
+          --build-arg VITE_OIDC_CLIENT_ID=myaward-ui
+          .
+
+      # The backend needs a database and an issuer to start, so only its runtime and user are checked here; the
+      # full start is exercised by the Compose app profile (deploy/scripts/smoke-app.mjs, run locally).
+      - name: Smoke check the backend image
+        run: |
+          set -euo pipefail
+          docker run --rm --entrypoint java myaward-backend:ci -version
+          UID_IN_IMAGE="$(docker run --rm --entrypoint id myaward-backend:ci -u)"
+          echo "backend runs as uid ${UID_IN_IMAGE}"
+          test "${UID_IN_IMAGE}" != "0"
+
+      - name: Smoke check the web image
+        run: |
+          set -euo pipefail
+          docker run -d --name web-smoke -p 18082:8080 \
+            -e BACKEND_URL=http://127.0.0.1:9 \
+            -e KEYCLOAK_URL=http://127.0.0.1:9 \
+            -e KEYCLOAK_PUBLIC_URL=http://localhost:8080 \
+            myaward-web:ci
+          ok=0
+          for _ in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:18082/healthz > /dev/null; then ok=1; break; fi
+            sleep 1
+          done
+          if [ "${ok}" != "1" ]; then
+            docker logs web-smoke
+            docker rm -f web-smoke
+            echo "web image did not answer /healthz" >&2
+            exit 1
+          fi
+          curl -fsS http://127.0.0.1:18082/ | grep -q '<div id="root">'
+          curl -fsSI http://127.0.0.1:18082/ | grep -i '^content-security-policy:'
+          test "$(docker run --rm --entrypoint id myaward-web:ci -u)" != "0"
+          docker rm -f web-smoke
