@@ -24,6 +24,13 @@ A rewards platform connecting companies, shoppers (company staff such as cashier
 
 Phase 1 lays the foundations: the spec-first backend, the Keycloak realm and local Docker Compose stack (this section), then the web and mobile sign-in shells, CI, and the receipt discovery workstream. Pilot-readiness items that are deliberately deferred are listed in `docs/PILOT-READINESS.md`.
 
+Documents:
+
+- [`docs/LOCAL-RUN.md`](docs/LOCAL-RUN.md) - run everything locally from a clean checkout: stack, backend, web, Android, packaged images, tests, every environment variable (iOS cannot be built on this machine)
+- [`docs/CI.md`](docs/CI.md) - the GitHub Actions workflows and the checks they run
+- [`docs/PILOT-READINESS.md`](docs/PILOT-READINESS.md) - decisions and hardening deliberately deferred before a pilot
+- [`docs/receipt-discovery/README.md`](docs/receipt-discovery/README.md) - the receipt capture and decoding kit
+
 ## Local stack
 
 ```bash
@@ -32,5 +39,7 @@ docker compose --env-file deploy/.env -f deploy/docker-compose.yml up -d --wait 
 node --env-file=deploy/.env deploy/scripts/set-backend-secret.mjs   # applies MYAWARD_BACKEND_CLIENT_SECRET to the backend client
 bash deploy/scripts/dev-backend.sh      # backend on http://localhost:8081 against that stack
 ```
+
+To run the packaged backend and web images as well, add `--profile app` and `--build` (`docker compose --env-file deploy/.env -f deploy/docker-compose.yml --profile app up -d --build --wait`, then `node --env-file=deploy/.env deploy/scripts/smoke-app.mjs`); backend on 8081, web on 8082. The images are configured only by environment variables, run as non-root and hold no secret. `node deploy/scripts/check-no-secrets.mjs` fails when a secret or a forbidden file is tracked.
 
 Keycloak is on http://localhost:8080 (management port 9000), PostgreSQL on 5432. The realm is imported fresh on every `up`. Checks: `node deploy/scripts/validate-realm.mjs`, `node --test "deploy/scripts/*.test.mjs"`, and with the stack running `node --env-file=deploy/.env deploy/scripts/smoke-stack.mjs`.
