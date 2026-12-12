@@ -16,6 +16,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.io.IOException
 import pl.piomin.services.myaward.api.generated.apis.MeApi
+import pl.piomin.services.myaward.shared.auth.Role
 import pl.piomin.services.myaward.shared.model.Me
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -52,11 +53,22 @@ class MeRepositoryTest {
         val result = repo.me()
 
         assertEquals(
-            ApiResult.Success(Me("s-1", "Ana", "ana@example.test", setOf("shopper", "company"))),
+            ApiResult.Success(Me("s-1", "Ana", "ana@example.test", setOf(Role.SHOPPER, Role.COMPANY))),
             result,
         )
         assertEquals(HttpMethod.Get, seen?.method)
         assertEquals("/api/me", seen?.url?.encodedPath)
+    }
+
+    @Test
+    fun `200 drops role names outside the four known roles`() = runTest {
+        val result = resultFor(
+            HttpStatusCode.OK,
+            """{"subject":"s","displayName":"d","roles":["customer","superuser","offline_access"]}""",
+            json,
+        )
+
+        assertEquals(setOf(Role.CUSTOMER), assertIs<ApiResult.Success<Me>>(result).value.roles)
     }
 
     @Test

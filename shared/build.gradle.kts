@@ -73,8 +73,9 @@ kotlin {
                 implementation(libs.kotlinx.serialization.json)
                 implementation(libs.kotlinx.coroutines.core)
                 implementation(libs.kotlinx.datetime)
-                implementation(libs.compose.runtime)
-                implementation(libs.compose.foundation)
+                // api: the public QrScanner signature uses Composable and Modifier.
+                api(libs.compose.runtime)
+                api(libs.compose.foundation)
             }
         }
         androidMain.dependencies {
@@ -97,4 +98,22 @@ kotlin {
 // Every Kotlin compile task needs the generated sources first (belt and braces next to builtBy).
 tasks.withType<KotlinCompilationTask<*>>().configureEach {
     dependsOn(tasks.named("openApiGenerate"))
+}
+
+// Coverage gate (D-15): at least 70 percent line coverage of this module, measured on the JVM tests.
+kover {
+    reports {
+        filters {
+            excludes {
+                // The only exclusion: the client generated from contract/openapi.json is not our code
+                // and is never hand-edited (research Pitfall 10). Everything hand-written is measured.
+                packages("pl.piomin.services.myaward.api.generated")
+            }
+        }
+        verify {
+            rule {
+                minBound(70)
+            }
+        }
+    }
 }

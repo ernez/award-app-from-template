@@ -6,6 +6,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.SerializationException
 import pl.piomin.services.myaward.api.generated.apis.MeApi
 import pl.piomin.services.myaward.api.generated.models.MeResponse
+import pl.piomin.services.myaward.shared.auth.Role
 import pl.piomin.services.myaward.shared.model.Me
 
 /**
@@ -33,5 +34,5 @@ class MeRepository(private val api: MeApi) {
         }
 
     private fun MeResponse.toDomain() =
-        Me(subject = subject, displayName = displayName, email = email, roles = roles.toSet())
+        Me(subject = subject, displayName = displayName, email = email, roles = roles.mapNotNull(Role::fromClaim).toSet())
 }
