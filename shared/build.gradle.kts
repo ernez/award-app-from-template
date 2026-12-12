@@ -78,6 +78,9 @@ kotlin {
                 implementation(libs.kmp.oidc.appsupport)
                 implementation(libs.kmp.oidc.ktor)
                 implementation(libs.androidx.lifecycle.viewmodel)
+                implementation(libs.koin.core)
+                implementation(libs.koin.core.viewmodel)
+                implementation(libs.kermit)
                 // api: the public QrScanner signature uses Composable and Modifier.
                 api(libs.compose.runtime)
                 api(libs.compose.foundation)
