@@ -137,7 +137,7 @@ class BearerAuthTest {
                 throw IllegalStateException("boom")
             }
 
-            override suspend fun signOut() = Unit
+            override suspend fun signOut(idTokenHint: String?) = Unit
         }
         val signedOut = intArrayOf(0)
         val engine = MockEngine { respond("", HttpStatusCode.Unauthorized) }

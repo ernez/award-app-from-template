@@ -280,6 +280,15 @@ class OidcAuthClientTest {
     }
 
     @Test
+    fun `sign-out sends the hint given by the caller when nothing is stored and nothing is in memory`() = runTest {
+        val flows = FakeFlows()
+
+        client(flows).signOut("hint-from-caller")
+
+        assertEquals(listOf<String?>("hint-from-caller"), flows.logoutIdTokens)
+    }
+
+    @Test
     fun `sign-out without any id token still ends the session`() = runTest {
         val flows = FakeFlows()
 

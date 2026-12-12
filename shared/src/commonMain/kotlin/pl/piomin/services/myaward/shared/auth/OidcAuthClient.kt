@@ -40,6 +40,7 @@ class OidcAuthClient(
 ) : AuthClient {
     // Kept in memory so a sign-out right after sign-in can send id_token_hint even though the
     // session layer clears the token store first (and a refused sign-in never reaches the store).
+    // After an app restart it is empty; the session layer then passes the stored token as the hint.
     @Volatile
     private var sessionIdToken: String? = null
 
@@ -64,8 +65,10 @@ class OidcAuthClient(
             }
         }
 
-    override suspend fun signOut() {
-        val idToken = sessionIdToken ?: storedIdTokenOrNull()
+    override suspend fun signOut(idTokenHint: String?) {
+        // The caller's hint wins: after an app restart the in-memory copy is empty and the session
+        // layer has already wiped the store, so the hint is the only place the token survives.
+        val idToken = idTokenHint ?: sessionIdToken ?: storedIdTokenOrNull()
         sessionIdToken = null
         try {
             flowFactory.createEndSessionFlow(newClient()).endSession(idToken)

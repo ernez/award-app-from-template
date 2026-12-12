@@ -73,8 +73,11 @@ class SessionViewModel(
     /** Signs out locally first, then ends the identity-provider session if it can be reached. */
     fun signOut() {
         viewModelScope.launch {
+            // Read before the wipe: after an app restart this stored copy is the only one left, and
+            // the provider needs it as id_token_hint to end the browser session. Never logged.
+            val idTokenHint = storedIdTokenOrNull()
             clearTokens()
-            endRemoteSession()
+            endRemoteSession(idTokenHint)
             mutableState.value = SessionState.SignedOut
         }
     }
@@ -105,19 +108,20 @@ class SessionViewModel(
                 if (signedInNow) tokenStore.save(tokens)
                 loadProfile()
             }
-            is GateDecision.WrongRole -> refuse(decision.actual, signedInNow)
-            is GateDecision.Unreadable -> refuse(emptySet(), signedInNow)
+            is GateDecision.WrongRole -> refuse(decision.actual, tokens, signedInNow)
+            is GateDecision.Unreadable -> refuse(emptySet(), tokens, signedInNow)
         }
     }
 
     private suspend fun refuse(
         actual: Set<Role>,
+        tokens: Tokens,
         signedInNow: Boolean,
     ) {
         clearTokens()
         if (signedInNow) {
             // Ends the identity-provider session so another user can sign in on this device.
-            endRemoteSession()
+            endRemoteSession(tokens.idToken)
             mutableState.value = SessionState.Refused(roleGate.required, actual)
         } else {
             // A stale session of the wrong role (for example from before an update) is dropped quietly.
@@ -155,9 +159,18 @@ class SessionViewModel(
         }
     }
 
-    private suspend fun endRemoteSession() {
+    private suspend fun storedIdTokenOrNull(): String? =
         try {
-            authClient.signOut()
+            tokenStore.load()?.idToken
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        }
+
+    private suspend fun endRemoteSession(idTokenHint: String?) {
+        try {
+            authClient.signOut(idTokenHint)
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {

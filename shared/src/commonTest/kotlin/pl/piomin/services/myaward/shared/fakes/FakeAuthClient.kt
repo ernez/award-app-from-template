@@ -22,7 +22,11 @@ class FakeAuthClient(
 
     override suspend fun refresh(): AuthOutcome = refreshScript[minOf(refreshCalls++, refreshScript.lastIndex)]
 
-    override suspend fun signOut() {
+    /** The `idTokenHint` of every sign-out call, in order. */
+    val signOutHints: MutableList<String?> = mutableListOf()
+
+    override suspend fun signOut(idTokenHint: String?) {
         signOutCalls++
+        signOutHints += idTokenHint
     }
 }

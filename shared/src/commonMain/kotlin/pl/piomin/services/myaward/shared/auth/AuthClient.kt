@@ -20,5 +20,11 @@ interface AuthClient {
 
     suspend fun refresh(): AuthOutcome
 
-    suspend fun signOut()
+    /**
+     * Ends the identity-provider session. [idTokenHint] is the ID token the caller read from the
+     * token store before wiping it; without it the provider may not identify the session to end
+     * (it is the `id_token_hint` of the end-session request). Best effort: never throws except
+     * for cancellation.
+     */
+    suspend fun signOut(idTokenHint: String? = null)
 }

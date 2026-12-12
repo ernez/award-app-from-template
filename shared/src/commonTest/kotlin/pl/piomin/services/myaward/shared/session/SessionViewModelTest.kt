@@ -134,7 +134,7 @@ class SessionViewModelTest {
 
             override suspend fun refresh(): AuthOutcome = AuthOutcome.Cancelled
 
-            override suspend fun signOut() = Unit
+            override suspend fun signOut(idTokenHint: String?) = Unit
         }
         val r = rig(authOverride = throwing)
 
@@ -171,7 +171,7 @@ class SessionViewModelTest {
 
             override suspend fun refresh(): AuthOutcome = AuthOutcome.Cancelled
 
-            override suspend fun signOut() = Unit
+            override suspend fun signOut(idTokenHint: String?) = Unit
         }
         val r = rig(authOverride = slow)
 
@@ -312,6 +312,53 @@ class SessionViewModelTest {
     }
 
     @Test
+    fun `sign-out after a restore passes the stored id token to the remote sign-out as the hint`() = runTest {
+        val store = FakeTokenStore(Tokens(jwtWithRoles("customer"), "stored-id-token", 0))
+        val r = rig(store = store)
+        settled(r) { restore() }
+
+        settled(r) { signOut() }
+
+        assertNull(store.load(), "the local wipe still happens")
+        assertEquals(listOf<String?>("stored-id-token"), r.auth.signOutHints)
+    }
+
+    @Test
+    fun `sign-out with no stored id token sends no hint`() = runTest {
+        val r = rig(store = FakeTokenStore(tokensFor("customer")))
+        settled(r) { restore() }
+
+        settled(r) { signOut() }
+
+        assertEquals(listOf<String?>(null), r.auth.signOutHints)
+    }
+
+    @Test
+    fun `sign-out still clears and ends the remote session when the store cannot be read`() = runTest {
+        val unreadable = object : TokenStore {
+            override suspend fun load(): Tokens? = throw IllegalStateException("keystore")
+
+            override suspend fun save(tokens: Tokens) = Unit
+
+            override suspend fun clear() = Unit
+        }
+        val r = rig(store = unreadable)
+
+        assertEquals(SessionState.SignedOut, settled(r) { signOut() })
+        assertEquals(listOf<String?>(null), r.auth.signOutHints)
+    }
+
+    @Test
+    fun `a refused sign-in ends the remote session with the id token of that sign-in`() = runTest {
+        val tokens = Tokens(jwtWithRoles("shopper"), "refused-id-token", 0)
+        val r = rig(auth = FakeAuthClient(signInOutcomes = listOf(AuthOutcome.Success(tokens))))
+
+        settled(r) { signIn() }
+
+        assertEquals(listOf<String?>("refused-id-token"), r.auth.signOutHints)
+    }
+
+    @Test
     fun `sign-out clears the store even when the remote sign-out throws`() = runTest {
         val store = FakeTokenStore(tokensFor("customer"))
         val throwing = object : AuthClient {
@@ -319,7 +366,7 @@ class SessionViewModelTest {
 
             override suspend fun refresh(): AuthOutcome = AuthOutcome.Cancelled
 
-            override suspend fun signOut() = throw IllegalStateException("offline")
+            override suspend fun signOut(idTokenHint: String?) = throw IllegalStateException("offline")
         }
         val r = rig(store = store, authOverride = throwing)
 
