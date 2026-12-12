@@ -40,6 +40,16 @@ class MeControllerTest {
     }
 
     @Test
+    void aLongNameClaimStillAnswers200AndIsReturnedInFull() throws Exception {
+        String longName = "A".repeat(300) + " " + "B".repeat(300);
+
+        mockMvc.perform(get("/api/me").with(jwt().jwt(j -> j.subject("sub-long").claim("name", longName))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.displayName").value(longName));
+        verify(appUserService).recordSeen("sub-long", null, longName);
+    }
+
+    @Test
     void displayNameFallsBackToPreferredUsername() throws Exception {
         mockMvc.perform(get("/api/me").with(jwt().jwt(j -> j.subject("sub-2")
                         .claim("preferred_username", "login").claim("email", "a@b.test"))))

@@ -88,6 +88,47 @@ class AppUserIT {
     }
 
     @Test
+    void aDisplayNameLongerThanTheColumnIsStoredCutAtTheLimitInsteadOfFailing() {
+        String longName = "N".repeat(400);
+
+        service.recordSeen("it-long-name", "long@example.test", longName);
+
+        assertThat(repository.findBySubject("it-long-name").orElseThrow().getDisplayName())
+                .hasSize(AppUserService.DISPLAY_NAME_MAX)
+                .isEqualTo(longName.substring(0, AppUserService.DISPLAY_NAME_MAX));
+    }
+
+    @Test
+    void aNameOfExactlyTheLimitIsStoredWhole() {
+        String exact = "E".repeat(AppUserService.DISPLAY_NAME_MAX);
+
+        service.recordSeen("it-exact-name", null, exact);
+
+        assertThat(repository.findBySubject("it-exact-name").orElseThrow().getDisplayName()).isEqualTo(exact);
+    }
+
+    @Test
+    void aLongNameOfSupplementaryCharactersIsNotCutInsideACharacter() {
+        String emoji = "\uD83D\uDE00"; // one character, two UTF-16 units
+        service.recordSeen("it-emoji-name", null, emoji.repeat(300));
+
+        String stored = repository.findBySubject("it-emoji-name").orElseThrow().getDisplayName();
+        assertThat(stored.codePointCount(0, stored.length())).isEqualTo(AppUserService.DISPLAY_NAME_MAX);
+        assertThat(stored).isEqualTo(emoji.repeat(AppUserService.DISPLAY_NAME_MAX));
+    }
+
+    @Test
+    void anEmailLongerThanTheColumnIsNotStoredAndDoesNotFailTheCall() {
+        String tooLong = "x".repeat(330) + "@example.test";
+
+        service.recordSeen("it-long-email", tooLong, "Has Long Email");
+
+        AppUser stored = repository.findBySubject("it-long-email").orElseThrow();
+        assertThat(stored.getEmail()).isNull();
+        assertThat(stored.getDisplayName()).isEqualTo("Has Long Email");
+    }
+
+    @Test
     void unknownSubjectIsNotFound() {
         assertThat(repository.findBySubject("it-never-seen")).isEmpty();
     }
