@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 01
 current_phase_name: Foundations, Sign-in and Receipt Discovery
 status: executing
-stopped_at: Completed 01-11-PLAN.md
-last_updated: "2026-12-12T12:55:48.975Z"
+stopped_at: Completed 01-12-PLAN.md
+last_updated: "2026-12-12T13:10:34.298Z"
 last_activity: 2026-12-10
 last_activity_desc: Phase 01 execution started
-state_head: 758c22d13eb979a769062ed6f5621cc5713a8330
+state_head: 829f41cef6703e1f8b4c8df62a221a12d3c55fb2
 progress:
   total_phases: 6
   completed_phases: 0
   total_plans: 16
-  completed_plans: 12
+  completed_plans: 13
   percent: 0
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-12-08)
 ## Current Position
 
 Phase: 01 (Foundations, Sign-in and Receipt Discovery) — EXECUTING
-Plan: 14 of 16
+Plan: 15 of 16
 Status: Ready to execute
 Last activity: 2026-12-10 — Phase 01 execution started
 
@@ -68,6 +68,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase 01 P15 | 13 min | 2 tasks | 15 files |
 | Phase 01 P10 | 22 min | 2 tasks | 29 files |
 | Phase 01 P11 | 14 min | 2 tasks | 17 files |
+| Phase 01 P12 | 80min | 3 tasks | 14 files |
 
 ## Accumulated Context
 
@@ -101,6 +102,7 @@ Recent decisions affecting current work:
 - [Phase 01]: KScan 0.10.0 kept behind QrScanner on a compile check only; decoder behaviour on thermal paper is UNVERIFIED pending a device test and the CameraX plus ML Kit fallback is not implemented without device evidence
 - [Phase 01]: Shopper app build config (issuer, API origin) is set per variant through androidComponents.onVariants; the release provider throws when the variable is unset
 - [Phase 01]: 01-11: composeApp-customer has no Compose resources of its own; Android launcher label 'My Award' in en and bs
+- [Phase 01]: 01-12: Actions pinned to commit SHAs resolved by git ls-remote with annotated tags dereferenced; gradle/actions kept at v6.4.1 (v6.5.0 one day old); no CI retry wrapper on the backend job
 
 ### Pending Todos
 
@@ -128,6 +130,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-12T12:55:48.852Z
-Stopped at: Completed 01-11-PLAN.md
+Last session: 2026-12-12T13:10:34.174Z
+Stopped at: Completed 01-12-PLAN.md
 Resume file: None
