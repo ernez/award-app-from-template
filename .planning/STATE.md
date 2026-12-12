@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 01
 current_phase_name: Foundations, Sign-in and Receipt Discovery
 status: executing
-stopped_at: Completed 01-13-PLAN.md
-last_updated: "2026-12-12T12:00:16.553Z"
+stopped_at: Completed 01-09-PLAN.md
+last_updated: "2026-12-12T12:05:37.340Z"
 last_activity: 2026-12-10
 last_activity_desc: Phase 01 execution started
-state_head: 92b4f1ce58d5ab7d91129187c050539eb0349474
+state_head: b6b2ac84e336a105422c934f0c3f2f777c81e700
 progress:
   total_phases: 6
   completed_phases: 0
   total_plans: 16
-  completed_plans: 8
+  completed_plans: 9
   percent: 0
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-12-08)
 ## Current Position
 
 Phase: 01 (Foundations, Sign-in and Receipt Discovery) — EXECUTING
-Plan: 10 of 16
+Plan: 11 of 16
 Status: Ready to execute
 Last activity: 2026-12-10 — Phase 01 execution started
 
@@ -64,6 +64,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase 01 P07 | about 1h | 3 tasks | 38 files |
 | Phase 01 P08 | not measured | 3 tasks | 9 files |
 | Phase 01 P13 | 1.5h | 3 tasks | 12 files |
+| Phase 01 P09 | 70 min | 2 tasks | 28 files |
 
 ## Accumulated Context
 
@@ -89,6 +90,9 @@ Recent decisions affecting current work:
 - [Phase 01]: Web: API base URL is window.location.origin (same origin, no host literal); OIDC user store in memory, state store left at library default
 - [Phase 01]: 01-08: a corpus shortfall (under 30 receipts or 20 sales) yields verdict INVALID, never GO/NO-GO; GO is decided in integer arithmetic (qualifying*100 >= 80*sampled)
 - [Phase 01]: 01-13: keycloak-init one-shot service applies the backend client secret so the Compose app profile starts in one command; web CSP connect-src uses KEYCLOAK_PUBLIC_URL; images pinned as tag@digest
+- [Phase 01]: [01-09] kmp-oidc 0.18.4 kept after the D-16 spike (compiles and loads on Kotlin 2.4.21 and Ktor 3.6.2 for jvm, android and ios klib); AppAuth fallback not needed
+- [Phase 01]: [01-09] Bearer client reads tokens from the TokenStore on every request (cacheTokens=false); a refresh that failed only on the network keeps the session, a rejected or missing refresh token signs out
+- [Phase 01]: [01-09] Android compileSdk is 37.1 (Compose Multiplatform 1.13.0 AARs require it); apps 01-10 and 01-11 need the same
 
 ### Pending Todos
 
@@ -115,6 +119,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-12T12:00:16.373Z
-Stopped at: Completed 01-13-PLAN.md
+Last session: 2026-12-12T12:05:37.219Z
+Stopped at: Completed 01-09-PLAN.md
 Resume file: None
