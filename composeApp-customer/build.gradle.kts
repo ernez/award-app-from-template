@@ -2,7 +2,7 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 // Thin Compose module of the Customer app (D-01). Everything about sign-in lives in :shared; this
 // module only hosts it for the customer role. It has no QR reading and no resources of its
-// own (D-03: the scanner test screen belongs to the Shopper app only).
+// own (D-03: the Shopper app alone carries the throwaway test screen).
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
     alias(libs.plugins.kotlin.compose)
