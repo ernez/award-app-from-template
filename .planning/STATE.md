@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 01
 current_phase_name: Foundations, Sign-in and Receipt Discovery
 status: executing
-stopped_at: Completed 01-15-PLAN.md
-last_updated: "2026-12-12T12:20:40.237Z"
+stopped_at: Completed 01-10-PLAN.md
+last_updated: "2026-12-12T12:47:33.597Z"
 last_activity: 2026-12-10
 last_activity_desc: Phase 01 execution started
-state_head: 35ae356ffafb234637710ef368fabd979a155a94
+state_head: 8d268a3e5504ce9a1cad3325805c8de8b31d1d9f
 progress:
   total_phases: 6
   completed_phases: 0
   total_plans: 16
-  completed_plans: 10
+  completed_plans: 11
   percent: 0
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-12-08)
 ## Current Position
 
 Phase: 01 (Foundations, Sign-in and Receipt Discovery) — EXECUTING
-Plan: 12 of 16
+Plan: 13 of 16
 Status: Ready to execute
 Last activity: 2026-12-10 — Phase 01 execution started
 
@@ -66,6 +66,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase 01 P13 | 1.5h | 3 tasks | 12 files |
 | Phase 01 P09 | 70 min | 2 tasks | 28 files |
 | Phase 01 P15 | 13 min | 2 tasks | 15 files |
+| Phase 01 P10 | 22 min | 2 tasks | 29 files |
 
 ## Accumulated Context
 
@@ -96,6 +97,8 @@ Recent decisions affecting current work:
 - [Phase 01]: [01-09] Android compileSdk is 37.1 (Compose Multiplatform 1.13.0 AARs require it); apps 01-10 and 01-11 need the same
 - [Phase 01]: Plan 01-15: failure-screen retry calls SessionViewModel.restore() so a stored session reloads without the browser; with none stored the user lands on sign-in
 - [Phase 01]: Plan 01-15: preview annotation is androidx.compose.ui.tooling.preview.Preview from org.jetbrains.compose.ui:ui-tooling-preview (components-ui-tooling-preview marks its annotation deprecated)
+- [Phase 01]: KScan 0.10.0 kept behind QrScanner on a compile check only; decoder behaviour on thermal paper is UNVERIFIED pending a device test and the CameraX plus ML Kit fallback is not implemented without device evidence
+- [Phase 01]: Shopper app build config (issuer, API origin) is set per variant through androidComponents.onVariants; the release provider throws when the variable is unset
 
 ### Pending Todos
 
@@ -111,6 +114,7 @@ Recent decisions affecting current work:
 - [Phase 5]: iOS push needs an Apple Developer account, APNs key and a physical iPhone; this Windows machine cannot build iOS.
 - [Phase 6]: Redemption value model undefined (product decision). B&H data protection and points tax treatment need local counsel.
 - [Project]: Auto-credit without customer pre-approval is marked "Revisit (collusion exposure)"; Phase 4 review queues are the primary control.
+- Plan 01-10 device checks NOT RUN (no Android device): Shopper sign-in, role refusal and KScan decoding on thermal paper must be verified on a phone before plan 01-14 relies on KScan; checklist is in 01-10-SUMMARY.md
 
 ## Deferred Items
 
@@ -122,6 +126,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-12T12:20:40.105Z
-Stopped at: Completed 01-15-PLAN.md
+Last session: 2026-12-12T12:47:33.474Z
+Stopped at: Completed 01-10-PLAN.md
 Resume file: None
