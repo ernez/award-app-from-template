@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 01
 current_phase_name: Foundations, Sign-in and Receipt Discovery
 status: executing
-stopped_at: Completed 01-07-PLAN.md
-last_updated: "2026-12-12T11:35:19.023Z"
+stopped_at: Completed 01-08-PLAN.md
+last_updated: "2026-12-12T11:43:15.840Z"
 last_activity: 2026-12-10
 last_activity_desc: Phase 01 execution started
-state_head: 16e659106f9389a1020d1d91ffad9e1f9c90fcfc
+state_head: c8df78c4d53c37f32ff5f59127e03c0e1ba8ca17
 progress:
   total_phases: 6
   completed_phases: 0
   total_plans: 16
-  completed_plans: 6
+  completed_plans: 7
   percent: 0
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-12-08)
 ## Current Position
 
 Phase: 01 (Foundations, Sign-in and Receipt Discovery) — EXECUTING
-Plan: 8 of 16
+Plan: 9 of 16
 Status: Ready to execute
 Last activity: 2026-12-10 — Phase 01 execution started
 
@@ -62,6 +62,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase 01 P05 | 35 min | 3 tasks | 14 files |
 | Phase 01 P06 | 3h | 2 tasks | 33 files |
 | Phase 01 P07 | about 1h | 3 tasks | 38 files |
+| Phase 01 P08 | not measured | 3 tasks | 9 files |
 
 ## Accumulated Context
 
@@ -85,6 +86,7 @@ Recent decisions affecting current work:
 - [Phase 01]: 01-06: OpenAPI 3.1 contract accepted as is by OpenAPI Generator 7.28.0 (D-16 fallback not needed); explicitApi off in :shared
 - [Phase 01]: Web: response validation runs inside the generated SDK (sdk plugin validator.response) and an error interceptor maps failures to ApiError kinds; server detail text is never rendered
 - [Phase 01]: Web: API base URL is window.location.origin (same origin, no host literal); OIDC user store in memory, state store left at library default
+- [Phase 01]: 01-08: a corpus shortfall (under 30 receipts or 20 sales) yields verdict INVALID, never GO/NO-GO; GO is decided in integer arithmetic (qualifying*100 >= 80*sampled)
 
 ### Pending Todos
 
@@ -111,6 +113,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-12T11:35:18.753Z
-Stopped at: Completed 01-07-PLAN.md
+Last session: 2026-12-12T11:43:15.585Z
+Stopped at: Completed 01-08-PLAN.md
 Resume file: None
