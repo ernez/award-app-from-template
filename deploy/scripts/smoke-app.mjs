@@ -85,12 +85,58 @@ async function bootstrapUserChecks() {
   }
 }
 
+async function webChecks() {
+  const health = await get(`${WEB}/healthz`);
+  report(health.status === 200 && (await health.text()) === 'ok', 'web /healthz answers ok', `HTTP ${health.status}`);
+
+  const root = await get(`${WEB}/`);
+  const html = await root.text();
+  report(root.status === 200 && html.includes('id="root"'), 'web / serves the SPA shell with the root element', `HTTP ${root.status}`);
+  const csp = root.headers.get('content-security-policy') ?? '';
+  report(csp.includes("default-src 'self'") && csp.includes("frame-ancestors 'none'") && csp.includes("object-src 'none'"), 'web sends a restrictive Content-Security-Policy');
+  report(csp !== '' && !csp.includes('unsafe-eval') && !csp.includes('unsafe-inline'), 'web CSP has neither unsafe-eval nor unsafe-inline');
+  report(!csp.includes('${'), 'web CSP has no unresolved template variable');
+  report(root.headers.get('x-content-type-options') === 'nosniff', 'web sends X-Content-Type-Options nosniff');
+  report(root.headers.get('referrer-policy') === 'strict-origin-when-cross-origin', 'web sends Referrer-Policy');
+  report(/no-cache/.test(root.headers.get('cache-control') ?? ''), 'web index.html is not cacheable', root.headers.get('cache-control') ?? 'none');
+
+  const unknown = await get(`${WEB}/some/unknown/route`);
+  const unknownHtml = await unknown.text();
+  report(unknown.status === 200 && unknownHtml.includes('id="root"'), 'web unknown path falls back to the SPA shell', `HTTP ${unknown.status}`);
+  const server = unknown.headers.get('server') ?? '';
+  report(!/\d/.test(server), 'web Server header carries no version', server || 'absent');
+
+  const none = await get(`${WEB}/api/me`);
+  report(none.status === 401, 'web /api/me without a token is 401', `HTTP ${none.status}`);
+  const bad = await get(`${WEB}/api/me`, MALFORMED_TOKEN);
+  report(bad.status === 401, 'web /api/me with a malformed bearer token is 401', `HTTP ${bad.status}`);
+  const missing = await get(`${WEB}/api/does-not-exist`);
+  report(missing.status === 401, 'web /api/does-not-exist without a token is 401 (the backend decides)', `HTTP ${missing.status}`);
+
+  // The served bundle carries the public Keycloak authority by design, but never an internal address or a variable name.
+  // The bare word "backend" is not checked: i18next has a `backend` plug-in point of its own.
+  const assets = [...html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)].map((m) => m[1]);
+  report(assets.length > 0, 'web index.html references hashed assets', `${assets.length} found`);
+  const forbidden = ['8081', 'http://backend', 'backend:8', 'KEYCLOAK_URL', 'BACKEND_URL', 'KEYCLOAK_PUBLIC_URL'];
+  let leaks = [];
+  for (const asset of [...assets, '/']) {
+    const text = asset === '/' ? html : await (await get(`${WEB}${asset}`)).text();
+    leaks = leaks.concat(forbidden.filter((needle) => text.includes(needle)).map((needle) => `${asset}: ${needle}`));
+  }
+  report(leaks.length === 0, 'web bundle contains no internal address or variable name', leaks.join('; '));
+}
+
 if (!(await waitFor(`${BACKEND}/actuator/health/readiness`, (res) => res.status === 200))) {
   report(false, 'backend readiness', 'not reachable within 180 s');
 } else {
   try {
     await backendChecks();
     await bootstrapUserChecks();
+    if (await waitFor(`${WEB}/healthz`, (res) => res.status === 200, 60_000)) {
+      await webChecks();
+    } else {
+      report(false, 'web readiness', '/healthz not reachable within 60 s');
+    }
   } catch (error) {
     report(false, 'unexpected error', String(error?.message ?? error));
   }
