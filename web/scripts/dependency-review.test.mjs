@@ -1,6 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { checkDependencies } from './dependency-review.mjs';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, rmSync, symlinkSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { checkDependencies, isMainModule } from './dependency-review.mjs';
 
 const lockWith = (
   names,
@@ -103,4 +108,50 @@ test('negative: a ranged override nested under a package is rejected', () => {
   const r = checkDependencies(pkg, lockWith(['react', 'typescript']));
   assert.equal(r.errors.length, 1);
   assert.match(r.errors[0], /override foo > bar is ">=1\.0\.0"/);
+});
+
+const scriptsDir = dirname(fileURLToPath(import.meta.url));
+const scriptPath = join(scriptsDir, 'dependency-review.mjs');
+
+// The gate must really run (and print its report) however the script path is spelled; running nothing and exiting 0
+// would read as a pass.
+function runGate(invokedPath) {
+  return spawnSync(process.execPath, [invokedPath], { encoding: 'utf8' });
+}
+
+test('guard: the script runs the checks when started by its plain path', () => {
+  const r = runGate(scriptPath);
+  assert.match(r.stdout, /Resolved packages in lockfile: \d+/);
+});
+
+test('guard: the script runs the checks when started through a symlinked directory', (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'dep-review-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const link = join(dir, 'scripts-link');
+  try {
+    // 'junction' needs no privilege on Windows and is ignored on other platforms.
+    symlinkSync(scriptsDir, link, 'junction');
+  } catch (error) {
+    t.skip(`cannot create a symlink here: ${error.code ?? error.message}`);
+    return;
+  }
+  const r = runGate(join(link, 'dependency-review.mjs'));
+  assert.match(r.stdout, /Resolved packages in lockfile: \d+/);
+});
+
+test('guard: the script runs the checks when the path differs only in case', (t) => {
+  if (process.platform !== 'win32') {
+    t.skip('paths are case-sensitive on this platform');
+    return;
+  }
+  const r = runGate(join(scriptsDir.toUpperCase(), 'dependency-review.mjs'));
+  assert.match(r.stdout, /Resolved packages in lockfile: \d+/);
+});
+
+test('isMainModule: true for the same file, false for another file or a missing argv[1]', () => {
+  const metaUrl = pathToFileURL(scriptPath).href;
+  assert.equal(isMainModule(metaUrl, scriptPath), true);
+  assert.equal(isMainModule(metaUrl, join(scriptsDir, 'dependency-review.test.mjs')), false);
+  assert.equal(isMainModule(metaUrl, undefined), false);
+  assert.equal(isMainModule(metaUrl, join(scriptsDir, 'does-not-exist.mjs')), false);
 });

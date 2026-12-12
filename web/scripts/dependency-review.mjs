@@ -1,6 +1,6 @@
 // Dependency review gate: exact pins, TypeScript 6, lockfile presence and sync, install-script report.
 // Node built-ins only. Usage: node scripts/dependency-review.mjs [--json]
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -112,4 +112,19 @@ function main() {
   process.exit(result.errors.length === 0 ? 0 : 1);
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) main();
+/**
+ * True when `metaUrl` (the module's import.meta.url) is the script Node was started with (`argv1`). Both sides are
+ * resolved to their canonical real path: Node follows symlinks for import.meta.url but leaves process.argv[1] as
+ * typed, and on Windows the drive letter or path case may differ. A plain string comparison would then be false and
+ * the gate would exit 0 without checking anything.
+ */
+export function isMainModule(metaUrl, argv1) {
+  if (!argv1) return false;
+  try {
+    return realpathSync.native(fileURLToPath(metaUrl)) === realpathSync.native(argv1);
+  } catch {
+    return false;
+  }
+}
+
+if (isMainModule(import.meta.url, process.argv[1])) main();
