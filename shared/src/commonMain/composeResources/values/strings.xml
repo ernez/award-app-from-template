@@ -18,6 +18,16 @@
     <string name="profile_roles_label">Role</string>
     <string name="profile_signout">Sign out</string>
 
+    <!-- Refused screen: the account signed in but holds a role this app does not accept. -->
+    <string name="refused_heading">This account cannot use this app</string>
+    <string name="refused_message">This app is for %1$s.</string>
+    <string name="refused_roles_label">Role of your account</string>
+    <string name="refused_try_another">Use another account</string>
+
+    <!-- Failure screen. -->
+    <string name="failure_heading">Something went wrong</string>
+    <string name="failure_retry">Try again</string>
+
     <!-- Role labels. -->
     <string name="role_admin">Administrator</string>
     <string name="role_company">Company</string>
@@ -31,5 +41,9 @@
     <string name="audience_customers">Customers</string>
 
     <!-- Failure messages, chosen only from the stable failure code. -->
+    <string name="failed_network">Could not reach the server. Check your connection and try again.</string>
+    <string name="failed_unauthorized">Your session is no longer valid. Please sign in again.</string>
+    <string name="failed_forbidden">This account is not allowed to use this app.</string>
+    <string name="failed_malformed">The server sent an answer this app does not understand. Please try again later.</string>
     <string name="failed_unknown">Something went wrong. Please try again.</string>
 </resources>

@@ -18,6 +18,8 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import org.jetbrains.compose.resources.stringResource
 import pl.piomin.services.myaward.shared.resources.Res
+import pl.piomin.services.myaward.shared.resources.failure_heading
+import pl.piomin.services.myaward.shared.resources.failure_retry
 import pl.piomin.services.myaward.shared.resources.signin_busy
 import pl.piomin.services.myaward.shared.resources.signin_button
 import pl.piomin.services.myaward.shared.resources.signin_heading
@@ -67,6 +69,30 @@ internal fun SignInScreen(
             } else {
                 Text(stringResource(Res.string.signin_button))
             }
+        }
+    }
+}
+
+/** A failed sign-in or profile load: one fixed localized message (never server text) and a retry. */
+@Composable
+internal fun FailureScreen(
+    model: SessionUiModel.Screen.Failure,
+    onRetry: () -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(AppDimensions.spacingMedium)) {
+        ScreenHeading(stringResource(Res.string.failure_heading))
+        Text(
+            text = model.message.text(),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.error,
+            // Announced when it appears, without moving focus.
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        )
+        Button(
+            onClick = onRetry,
+            modifier = Modifier.fillMaxWidth().heightIn(min = AppDimensions.minTouchTarget),
+        ) {
+            Text(stringResource(Res.string.failure_retry))
         }
     }
 }

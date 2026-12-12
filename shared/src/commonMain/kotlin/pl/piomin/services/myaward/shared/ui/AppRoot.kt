@@ -31,6 +31,10 @@ import pl.piomin.services.myaward.shared.resources.audience_administrators
 import pl.piomin.services.myaward.shared.resources.audience_companies
 import pl.piomin.services.myaward.shared.resources.audience_customers
 import pl.piomin.services.myaward.shared.resources.audience_shoppers
+import pl.piomin.services.myaward.shared.resources.failed_forbidden
+import pl.piomin.services.myaward.shared.resources.failed_malformed
+import pl.piomin.services.myaward.shared.resources.failed_network
+import pl.piomin.services.myaward.shared.resources.failed_unauthorized
 import pl.piomin.services.myaward.shared.resources.failed_unknown
 import pl.piomin.services.myaward.shared.resources.role_admin
 import pl.piomin.services.myaward.shared.resources.role_company
@@ -42,8 +46,8 @@ import pl.piomin.services.myaward.shared.uimodel.SessionUiModel
 import pl.piomin.services.myaward.shared.uimodel.UiMessage
 
 /**
- * The whole Phase 1 mobile experience of one app (D-03): sign-in, profile, and (added next) the
- * refused-role and failure screens. Both apps host exactly this composable and pass their [role].
+ * The whole Phase 1 mobile experience of one app (D-03): sign-in, profile, the refused-role
+ * screen and the failure screen. Both apps host exactly this composable and pass their [role].
  *
  * It collects the session state with lifecycle awareness, picks up a stored session once when the
  * session is still signed out, and renders [SessionUiModel.from] of the state; it owns no logic.
@@ -63,6 +67,8 @@ fun AppRoot(
         appName = UiMessage.appName(role),
         onSignIn = viewModel::signIn,
         onSignOut = viewModel::signOut,
+        // A stored session is picked up without the browser; with none stored this lands on sign-in.
+        onRetry = viewModel::restore,
     )
 }
 
@@ -73,6 +79,7 @@ internal fun AppContent(
     appName: UiMessage,
     onSignIn: () -> Unit,
     onSignOut: () -> Unit,
+    onRetry: () -> Unit,
 ) {
     AppTheme {
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -92,6 +99,9 @@ internal fun AppContent(
                 when (screen) {
                     is SessionUiModel.Screen.SignIn -> SignInScreen(screen, onSignIn)
                     is SessionUiModel.Screen.Profile -> ProfileScreen(screen, onSignOut)
+                    // Another account starts a fresh sign-in; the session layer already ended the provider session.
+                    is SessionUiModel.Screen.Refused -> RefusedScreen(screen, onTryAnother = onSignIn)
+                    is SessionUiModel.Screen.Failure -> FailureScreen(screen, onRetry)
                 }
             }
         }
@@ -142,6 +152,10 @@ internal fun UiMessage.text(): String =
             UiMessage.AUDIENCE_COMPANIES -> Res.string.audience_companies
             UiMessage.AUDIENCE_SHOPPERS -> Res.string.audience_shoppers
             UiMessage.AUDIENCE_CUSTOMERS -> Res.string.audience_customers
+            UiMessage.FAILED_NETWORK -> Res.string.failed_network
+            UiMessage.FAILED_UNAUTHORIZED -> Res.string.failed_unauthorized
+            UiMessage.FAILED_FORBIDDEN -> Res.string.failed_forbidden
+            UiMessage.FAILED_MALFORMED -> Res.string.failed_malformed
             UiMessage.FAILED_UNKNOWN -> Res.string.failed_unknown
         },
     )

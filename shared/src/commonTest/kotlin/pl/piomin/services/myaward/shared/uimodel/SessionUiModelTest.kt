@@ -94,6 +94,95 @@ class SessionUiModelTest {
         assertTrue(profile.roles.isEmpty())
     }
 
+    // ---- failures: chosen from the stable code only ----
+
+    private fun failureOf(code: String): UiMessage =
+        assertIs<SessionUiModel.Screen.Failure>(SessionUiModel.from(SessionState.Failed(code))).message
+
+    @Test
+    fun eachKnownFailureCodeGivesItsMessage() {
+        assertEquals(UiMessage.FAILED_NETWORK, failureOf("network"))
+        assertEquals(UiMessage.FAILED_UNAUTHORIZED, failureOf("unauthorized"))
+        assertEquals(UiMessage.FAILED_FORBIDDEN, failureOf("forbidden"))
+        assertEquals(UiMessage.FAILED_MALFORMED, failureOf("malformed"))
+        assertEquals(UiMessage.FAILED_UNKNOWN, failureOf("unknown"))
+    }
+
+    @Test
+    fun codesTheViewModelEmitsWithoutADedicatedMessageMapToTheGenericOne() {
+        // The session layer also emits these stable codes; they have no message of their own.
+        listOf("server", "access_denied", "invalid_response").forEach { code ->
+            assertEquals(UiMessage.FAILED_UNKNOWN, failureOf(code), code)
+        }
+    }
+
+    @Test
+    fun anUnknownEmptyOrServerLikeCodeGivesTheGenericMessageAndIsNeverEchoed() {
+        val serverLike = "java.net.ConnectException: Connection refused to 10.0.0.5:8080 <script>alert(1)</script>"
+
+        listOf("", " ", "NETWORK", "Network", "network ", "totally-new-code", serverLike).forEach { code ->
+            val screen = SessionUiModel.from(SessionState.Failed(code))
+
+            val failure = assertIs<SessionUiModel.Screen.Failure>(screen)
+            assertEquals(UiMessage.FAILED_UNKNOWN, failure.message, "code <$code>")
+            // The screen model holds a message key only, so no part of the code can reach the UI text.
+            assertEquals(SessionUiModel.Screen.Failure(UiMessage.FAILED_UNKNOWN), screen)
+        }
+    }
+
+    // ---- refused: audience of the app and the role labels, never profile data ----
+
+    @Test
+    fun refusedNamesTheCustomerAudienceAndListsTheShopperRole() {
+        val screen = SessionUiModel.from(SessionState.Refused(Role.CUSTOMER, setOf(Role.SHOPPER)))
+
+        assertEquals(
+            SessionUiModel.Screen.Refused(
+                audience = UiMessage.AUDIENCE_CUSTOMERS,
+                actualRoles = listOf(UiMessage.ROLE_SHOPPER),
+            ),
+            screen,
+        )
+    }
+
+    @Test
+    fun refusedInTheShopperAppNamesTheShopperAudience() {
+        val screen =
+            assertIs<SessionUiModel.Screen.Refused>(
+                SessionUiModel.from(SessionState.Refused(Role.SHOPPER, setOf(Role.CUSTOMER, Role.ADMIN))),
+            )
+
+        assertEquals(UiMessage.AUDIENCE_SHOPPERS, screen.audience)
+        assertEquals(listOf(UiMessage.ROLE_ADMIN, UiMessage.ROLE_CUSTOMER), screen.actualRoles)
+    }
+
+    @Test
+    fun refusedWithNoRolesListsNoRolesAndDoesNotCrash() {
+        val screen = assertIs<SessionUiModel.Screen.Refused>(SessionUiModel.from(SessionState.Refused(Role.CUSTOMER, emptySet())))
+
+        assertEquals(UiMessage.AUDIENCE_CUSTOMERS, screen.audience)
+        assertTrue(screen.actualRoles.isEmpty())
+    }
+
+    @Test
+    fun refusedIsNotAProfileAndCarriesNoPersonalData() {
+        val screen = SessionUiModel.from(SessionState.Refused(Role.CUSTOMER, setOf(Role.SHOPPER)))
+
+        assertTrue(screen !is SessionUiModel.Screen.Profile)
+        // The model has only message keys: no name, no email, no subject.
+        assertTrue(screen.toString().none { it == '@' })
+        assertEquals(
+            screen,
+            SessionUiModel.from(SessionState.Refused(Role.CUSTOMER, setOf(Role.SHOPPER))),
+        )
+    }
+
+    @Test
+    fun failedAndRefusedNoLongerShowTheSignInScreen() {
+        assertTrue(SessionUiModel.from(SessionState.Failed("network")) !is SessionUiModel.Screen.SignIn)
+        assertTrue(SessionUiModel.from(SessionState.Refused(Role.CUSTOMER, emptySet())) !is SessionUiModel.Screen.SignIn)
+    }
+
     // ---- message helpers ----
 
     @Test

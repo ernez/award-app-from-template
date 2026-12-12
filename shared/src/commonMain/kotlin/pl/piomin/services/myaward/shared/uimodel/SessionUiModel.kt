@@ -24,6 +24,10 @@ enum class UiMessage(val key: String) {
     AUDIENCE_SHOPPERS("audience_shoppers"),
     AUDIENCE_CUSTOMERS("audience_customers"),
 
+    FAILED_NETWORK("failed_network"),
+    FAILED_UNAUTHORIZED("failed_unauthorized"),
+    FAILED_FORBIDDEN("failed_forbidden"),
+    FAILED_MALFORMED("failed_malformed"),
     FAILED_UNKNOWN("failed_unknown"),
     ;
 
@@ -62,7 +66,7 @@ object SessionUiModel {
     private val roleOrder = listOf(Role.ADMIN, Role.COMPANY, Role.SHOPPER, Role.CUSTOMER)
 
     sealed interface Screen {
-        /** The sign-in screen; [busy] while the browser sign-in or the profile load runs. */
+        /** The sign-in screen; [busy] while the browser sign-in runs; [error] is an optional message under the button. */
         data class SignIn(val busy: Boolean, val error: UiMessage?) : Screen
 
         /** The signed-in user as the server reports them; [email] is null when none is known. */
@@ -71,6 +75,18 @@ object SessionUiModel {
             val email: String?,
             val roles: List<UiMessage>,
         ) : Screen
+
+        /**
+         * The account signed in but holds another role: names the [audience] this app is for and
+         * lists the labels of the roles the account has. It never carries profile data.
+         */
+        data class Refused(
+            val audience: UiMessage,
+            val actualRoles: List<UiMessage>,
+        ) : Screen
+
+        /** A sign-in or profile failure, shown as one fixed [message] with a retry action. */
+        data class Failure(val message: UiMessage) : Screen
     }
 
     fun from(state: SessionState): Screen =
@@ -78,15 +94,30 @@ object SessionUiModel {
             is SessionState.SignedOut -> Screen.SignIn(busy = false, error = null)
             is SessionState.SigningIn -> Screen.SignIn(busy = true, error = null)
             is SessionState.SignedIn -> profile(state.me)
-            // Interim until the refused and failure screens exist (plan 01-15 task 2).
-            is SessionState.Refused -> Screen.SignIn(busy = false, error = UiMessage.FAILED_UNKNOWN)
-            is SessionState.Failed -> Screen.SignIn(busy = false, error = UiMessage.FAILED_UNKNOWN)
+            is SessionState.Refused -> Screen.Refused(UiMessage.audience(state.required), roleLabels(state.actual))
+            is SessionState.Failed -> Screen.Failure(failureMessage(state.code))
         }
+
+    /**
+     * The message for a stable failure code (T-01-38): chosen from a fixed set, so no server or
+     * provider text can reach the screen. Any other code, including an empty one, is the generic message.
+     */
+    private fun failureMessage(code: String): UiMessage =
+        when (code) {
+            "network" -> UiMessage.FAILED_NETWORK
+            "unauthorized" -> UiMessage.FAILED_UNAUTHORIZED
+            "forbidden" -> UiMessage.FAILED_FORBIDDEN
+            "malformed" -> UiMessage.FAILED_MALFORMED
+            else -> UiMessage.FAILED_UNKNOWN
+        }
+
+    private fun roleLabels(roles: Set<Role>): List<UiMessage> =
+        roleOrder.filter { it in roles }.map(UiMessage::roleLabel)
 
     private fun profile(me: Me): Screen.Profile =
         Screen.Profile(
             displayName = me.displayName,
             email = me.email,
-            roles = roleOrder.filter { it in me.roles }.map(UiMessage::roleLabel),
+            roles = roleLabels(me.roles),
         )
 }
