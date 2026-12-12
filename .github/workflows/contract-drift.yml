@@ -1,0 +1,79 @@
+# Contract gate (D-12): contract/openapi.json is hand-written and nothing generates it, so this job checks that the
+# spec is valid and that everything built from it still builds: the backend (generated Spring interfaces), the
+# TypeScript client and the Kotlin client. Runs the same script a developer runs locally:
+#   bash .github/scripts/contract-drift.sh      See docs/CI.md.
+name: contract-drift
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - 'backend/**'
+      - 'contract/**'
+      - 'web/**'
+      - 'shared/**'
+      - 'gradle/**'
+      - '*.gradle.kts'
+      - 'gradle.properties'
+      - '.github/scripts/contract-drift.sh'
+      - '.github/workflows/contract-drift.yml'
+  pull_request:
+    paths:
+      - 'backend/**'
+      - 'contract/**'
+      - 'web/**'
+      - 'shared/**'
+      - 'gradle/**'
+      - '*.gradle.kts'
+      - 'gradle.properties'
+      - '.github/scripts/contract-drift.sh'
+      - '.github/workflows/contract-drift.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: contract-drift-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  drift:
+    name: spec, backend and client builds
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Temurin JDK 21
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+
+      - name: Set up Node from web/.nvmrc
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: web/.nvmrc
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/master' }}
+
+      # Compose Multiplatform 1.13.0 needs compileSdk 37.1; the :shared Kotlin client compile needs the platform.
+      - name: Install the Android SDK platform
+        run: |
+          set -euo pipefail
+          yes | "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.1"
+
+      - name: Contract gate
+        run: bash .github/scripts/contract-drift.sh
