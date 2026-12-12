@@ -69,7 +69,7 @@ Pilot scope: one company in the Federation of B&H, a few shoppers, real customer
 
 ### Foundations
 
-- [ ] **FND-01**: One OpenAPI contract generates web and mobile clients, and CI builds all of them (iOS on macOS CI)
+- [x] **FND-01**: One OpenAPI contract generates web and mobile clients, and CI builds all of them (iOS on macOS CI)
 
 ## v2 Requirements
 
@@ -111,7 +111,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| FND-01 | Phase 1 | Pending |
+| FND-01 | Phase 1 | Complete |
 | AUTH-01 | Phase 1 | Pending |
 | RCPT-08 | Phase 1 | Pending |
 | AUTH-02 | Phase 2 | Pending |
