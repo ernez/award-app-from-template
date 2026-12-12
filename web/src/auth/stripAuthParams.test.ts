@@ -38,9 +38,33 @@ describe('stripAuthParams', () => {
 
   it('leaves a URL without callback parameters unchanged', () => {
     window.history.replaceState({}, '', '/plain?x=1');
+    const spy = vi.spyOn(window.history, 'replaceState');
 
     stripAuthParams();
 
+    expect(spy).not.toHaveBeenCalled();
     expect(window.location.pathname + window.location.search).toBe('/plain?x=1');
+  });
+
+  it('removes the error parameters of a failed callback', () => {
+    window.history.replaceState({}, '', '/?error=access_denied&state=x');
+
+    stripAuthParams();
+
+    expect(window.location.pathname + window.location.search).toBe('/');
+  });
+
+  it('removes error_description and error_uri and keeps unrelated parameters and the hash', () => {
+    window.history.replaceState(
+      {},
+      '',
+      '/profile?error=server_error&error_description=Something%20broke&error_uri=http%3A%2F%2Fidp%2Fe&state=x&lang=bs#top',
+    );
+
+    stripAuthParams();
+
+    expect(window.location.pathname).toBe('/profile');
+    expect(window.location.search).toBe('?lang=bs');
+    expect(window.location.hash).toBe('#top');
   });
 });
