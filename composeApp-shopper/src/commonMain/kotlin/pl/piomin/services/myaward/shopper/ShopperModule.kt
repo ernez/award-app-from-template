@@ -1,10 +1,14 @@
 package pl.piomin.services.myaward.shopper
 
 import org.koin.core.module.Module
+import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 import pl.piomin.services.myaward.shared.auth.AppIdentity
 import pl.piomin.services.myaward.shared.auth.AuthConfig
 import pl.piomin.services.myaward.shared.di.sharedModule
+import pl.piomin.services.myaward.shared.scanner.QrScanner
+import pl.piomin.services.myaward.shared.scanner.ScannerTestViewModel
+import pl.piomin.services.myaward.shopper.scanner.KScanQrScanner
 
 /**
  * The OIDC configuration of the Shopper app. Client id, redirect and role come from
@@ -38,4 +42,7 @@ fun shopperModule(
 ): Module =
     module {
         includes(sharedModule(shopperAuthConfig(issuer), apiBaseUrl, enableLogging, onSignedOut))
+        // The scanner library sits behind the shared interface (D-11); replacing it changes this line only.
+        single<QrScanner> { KScanQrScanner() }
+        viewModel { ScannerTestViewModel() }
     }

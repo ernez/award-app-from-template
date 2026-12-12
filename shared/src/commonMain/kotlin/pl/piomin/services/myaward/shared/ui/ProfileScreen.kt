@@ -19,11 +19,15 @@ import pl.piomin.services.myaward.shared.resources.profile_roles_label
 import pl.piomin.services.myaward.shared.resources.profile_signout
 import pl.piomin.services.myaward.shared.uimodel.SessionUiModel
 
-/** The signed-in user as the server reports them: name, email when known, and the role labels. */
+/**
+ * The signed-in user as the server reports them: name, email when known, and the role labels.
+ * [signedInSlot] is the app's own content for a signed-in user, shown below the details.
+ */
 @Composable
 internal fun ProfileScreen(
     model: SessionUiModel.Screen.Profile,
     onSignOut: () -> Unit,
+    signedInSlot: @Composable () -> Unit = {},
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(AppDimensions.spacingMedium)) {
         ScreenHeading(stringResource(Res.string.profile_heading))
@@ -37,6 +41,7 @@ internal fun ProfileScreen(
                 values = model.roles.map { it.text() },
             )
         }
+        signedInSlot()
         Button(
             onClick = onSignOut,
             modifier = Modifier.fillMaxWidth().heightIn(min = AppDimensions.minTouchTarget),

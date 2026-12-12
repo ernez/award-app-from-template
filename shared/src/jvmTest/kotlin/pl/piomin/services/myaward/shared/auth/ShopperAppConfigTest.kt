@@ -60,8 +60,8 @@ class ShopperAppConfigTest {
     private fun assertLeastPrivilege(manifest: String) {
         val permissions = usesPermissions(manifest)
         assertTrue(
-            permissions == setOf("android.permission.INTERNET"),
-            "the app requests exactly INTERNET, found $permissions",
+            permissions == setOf("android.permission.INTERNET", "android.permission.CAMERA"),
+            "the app requests exactly INTERNET and CAMERA, found $permissions",
         )
     }
 
@@ -148,7 +148,7 @@ class ShopperAppConfigTest {
     fun `main manifest disables backup and allows no plain HTTP`() = assertMainManifestHardened(mainManifest)
 
     @Test
-    fun `main manifest requests only the internet permission`() = assertLeastPrivilege(mainManifest)
+    fun `main manifest requests only the camera and internet permissions`() = assertLeastPrivilege(mainManifest)
 
     @Test
     fun `debug overlay points at the network security config`() = assertDebugOverlay(debugManifest)

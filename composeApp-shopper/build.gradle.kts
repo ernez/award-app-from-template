@@ -45,6 +45,8 @@ kotlin {
             implementation(libs.koin.compose.viewmodel)
             implementation(libs.androidx.lifecycle.runtime.compose)
             implementation(libs.kmp.oidc.appsupport)
+            // QR scanning (D-11): only this module knows KScan; :shared sees the QrScanner interface only.
+            implementation(libs.kscan)
         }
         androidMain.dependencies {
             implementation(libs.androidx.activity.compose)

@@ -51,11 +51,15 @@ import pl.piomin.services.myaward.shared.uimodel.UiMessage
  *
  * It collects the session state with lifecycle awareness, picks up a stored session once when the
  * session is still signed out, and renders [SessionUiModel.from] of the state; it owns no logic.
+ *
+ * [signedInSlot] is rendered on the profile screen below the profile details, so an app can offer
+ * something to a signed-in user (the Shopper app adds its scanner test entry); it is empty by default.
  */
 @Composable
 fun AppRoot(
     viewModel: SessionViewModel,
     role: Role,
+    signedInSlot: @Composable () -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     // Keyed on the view model, which survives rotation: a rotation while signed in does not reload.
@@ -69,6 +73,7 @@ fun AppRoot(
         onSignOut = viewModel::signOut,
         // A stored session is picked up without the browser; with none stored this lands on sign-in.
         onRetry = viewModel::restore,
+        signedInSlot = signedInSlot,
     )
 }
 
@@ -80,6 +85,7 @@ internal fun AppContent(
     onSignIn: () -> Unit,
     onSignOut: () -> Unit,
     onRetry: () -> Unit,
+    signedInSlot: @Composable () -> Unit = {},
 ) {
     AppTheme {
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -98,7 +104,7 @@ internal fun AppContent(
                 )
                 when (screen) {
                     is SessionUiModel.Screen.SignIn -> SignInScreen(screen, onSignIn)
-                    is SessionUiModel.Screen.Profile -> ProfileScreen(screen, onSignOut)
+                    is SessionUiModel.Screen.Profile -> ProfileScreen(screen, onSignOut, signedInSlot)
                     // Another account starts a fresh sign-in; the session layer already ended the provider session.
                     is SessionUiModel.Screen.Refused -> RefusedScreen(screen, onTryAnother = onSignIn)
                     is SessionUiModel.Screen.Failure -> FailureScreen(screen, onRetry)

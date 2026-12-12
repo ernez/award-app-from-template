@@ -17,6 +17,8 @@ lifecycle = "2.11.0"
 turbine = "1.2.1"
 kermit = "2.2.0"
 androidx-activity = "1.12.2"
+# Pre-1.0, single maintainer: compiled for Android and iOS in the plan 01-10 spike; decoder behaviour on a device is unverified. Kept behind the QrScanner interface (D-11).
+kscan = "0.10.0"
 
 [libraries]
 ktor-client-core = { module = "io.ktor:ktor-client-core", version.ref = "ktor" }
@@ -52,6 +54,8 @@ compose-components-resources = { module = "org.jetbrains.compose.components:comp
 compose-ui-tooling-preview = { module = "org.jetbrains.compose.ui:ui-tooling-preview", version.ref = "compose-multiplatform" }
 
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "androidx-activity" }
+
+kscan = { module = "io.github.ismai117:KScan", version.ref = "kscan" }
 
 kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }
 
