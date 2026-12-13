@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 01
 current_phase_name: Foundations, Sign-in and Receipt Discovery
 status: executing
-stopped_at: Completed 01-03-PLAN.md (human tasks blocked/unverified)
-last_updated: "2026-12-13T14:50:48.770Z"
+stopped_at: Completed 01-14-PLAN.md (adapted)
+last_updated: "2026-12-13T14:59:31.854Z"
 last_activity: 2026-12-10
 last_activity_desc: Phase 01 execution started
-state_head: 435abde838e64b86bbd805bce1395cf0f2b2c91a
+state_head: 6ffd55548f8e0cdd61742901971f2c9ff9878124
 progress:
   total_phases: 6
   completed_phases: 0
   total_plans: 16
-  completed_plans: 14
+  completed_plans: 15
   percent: 0
 ---
 
@@ -70,6 +70,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase 01 P11 | 14 min | 2 tasks | 17 files |
 | Phase 01 P12 | 80min | 3 tasks | 14 files |
 | Phase 01 P03 | n/a | 1 tasks | 4 files |
+| Phase 01 P14 | 6 min (tool run) | 1 tasks | 9 files |
 
 ## Accumulated Context
 
@@ -105,6 +106,7 @@ Recent decisions affecting current work:
 - [Phase 01]: 01-11: composeApp-customer has no Compose resources of its own; Android launcher label 'My Award' in en and bs
 - [Phase 01]: 01-12: Actions pinned to commit SHAs resolved by git ls-remote with annotated tags dereferenced; gradle/actions kept at v6.4.1 (v6.5.0 one day old); no CI retry wrapper on the backend job
 - [Phase 01]: 01-03: pilot-company access BLOCKED (not arranged); RCPT-08 stays open; Google OAuth client reported configured by user but not verified, Google sign-in not run
+- [Phase 01]: 01-14: receipt intake tool executed; human collection replaced by offline zxing-cpp decode of 3 user photos (2 FBiH, 1 RS TaxCore test); KScan/device scan NOT RUN; RCPT-08 stays open
 
 ### Pending Todos
 
@@ -132,6 +134,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-13T14:50:48.539Z
-Stopped at: Completed 01-03-PLAN.md (human tasks blocked/unverified)
+Last session: 2026-12-13T14:59:31.646Z
+Stopped at: Completed 01-14-PLAN.md (adapted)
 Resume file: None
