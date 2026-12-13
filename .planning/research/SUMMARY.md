@@ -17,7 +17,7 @@ The dominant risk is that **the B&H receipt format is unverified**. Republika Sr
 
 ### Recommended Stack
 
-Backend: Spring Boot 4.2.0 (fallback 4.1.3), Spring Security 7 resource server with JWT, Hibernate 7.4, Jackson 3, Flyway 12 (with `flyway-database-postgresql`), PostgreSQL 18 (`uuidv7()` for IDs), springdoc 3.2.1 to generate `contract/openapi.json`, Spring Modulith 2.2.0 for module boundaries and the event publication registry (verify Boot 4.2 compatibility early; fallback is a hand-rolled outbox plus ShedLock, or ArchUnit). Tests use real PostgreSQL via Testcontainers, never H2.
+Backend: Spring Boot 4.2.0 (fallback 4.1.3), Spring Security 7 resource server with JWT, Hibernate 7.4, Jackson 3, Flyway 12 (with `flyway-database-postgresql`), PostgreSQL 18 (`uuidv7()` for IDs), a hand-written, spec-first `contract/openapi.json` from which the OpenAPI Generator Maven plugin 7.28.0 (generator `spring`, `interfaceOnly`) generates the Spring `XxxApi` interfaces and DTOs (springdoc 3.2.1 optional: drift check and Swagger UI only), Spring Modulith 2.2.0 for module boundaries and the event publication registry (verify Boot 4.2 compatibility early; fallback is a hand-rolled outbox plus ShedLock, or ArchUnit). Tests use real PostgreSQL via Testcontainers, never H2.
 
 Web: React 19.3, Vite 8.4 with `@vitejs/plugin-react` 6, TypeScript 6.0.3, TanStack Query 5, `@hey-api/openapi-ts` 0.99.0 (pinned, pre-1.0), `oidc-client-ts` with `react-oidc-context` (Authorization Code with PKCE, in-memory token store), react-hook-form, i18next (add `bs`), Vitest and Playwright.
 
@@ -76,10 +76,10 @@ Also: integer minor units and basis points with one named rounding mode (round d
 
 ## Implications for Roadmap
 
-Dependencies drive order. Within each phase: backend, then contract regeneration, then web and mobile, each verified before the next (CLAUDE.md).
+Dependencies drive order. Within each phase: contract spec first, then the backend regenerated from it, then the web and mobile clients, each verified before the next (CLAUDE.md).
 
 ### Phase 0: Foundations, discovery and spikes
-**Delivers:** backend skeleton; Keycloak realm (four roles, `<realm>-ui` and `<realm>-mobile` public PKCE clients) and local Compose stack; `/whoami` consumed by web and mobile; generated web and Kotlin clients; CI including macOS iOS job; OpenAPI 3.1 vs Kotlin generator spike; KScan spike on physical devices with real thermal receipts; collection of 30-50 real pilot receipts with decoded QR strings and fiscal device vendor; legal/data-inventory kickoff; explicit pilot-jurisdiction decision.
+**Delivers:** backend skeleton; Keycloak realm (four roles, `<realm>-ui` and `<realm>-mobile` public PKCE clients) and local Compose stack; `/whoami` consumed by web and mobile; generated web and Kotlin clients; CI including macOS iOS job; Kotlin generator spike against the hand-written spec (OpenAPI 3.1, fallback 3.0.3); KScan spike on physical devices with real thermal receipts; collection of 30-50 real pilot receipts with decoded QR strings and fiscal device vendor; legal/data-inventory kickoff; explicit pilot-jurisdiction decision.
 
 ### Phase 1: Identity, tenancy and catalog
 **Delivers:** `app_user` from Keycloak `sub`; `shopper_membership`; `company_fiscal_identity`; bonus categories and versioned rates (basis points); `TenantContext`; cross-tenant negative tests; invitations; minimal company portal.
@@ -148,7 +148,7 @@ Dependencies drive order. Within each phase: backend, then contract regeneration
 - B&H data protection specifics (local counsel).
 - Redemption product definition.
 - One KMP app vs two (recommend one, role-gated).
-- Spring Modulith on Boot 4.2.0; OpenAPI 3.1 vs Kotlin generator.
+- Spring Modulith on Boot 4.2.0; Kotlin generator against the hand-written spec (OpenAPI 3.1, fallback 3.0.3).
 - Staff must not earn on own purchases (compare `app_user.id`).
 - EU hosting region.
 - iOS verification on this Windows machine: report as not run until macOS CI and a physical iPhone.
