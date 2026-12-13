@@ -42,7 +42,7 @@ Judgments were applied with the conservative rule (when not clear-cut choose fal
 
 | Id | Judgment | Reason | Rate if judged the other way |
 |----|----------|--------|------------------------------|
-| rcpt-001, rcpt-002 | hasUniqueId true | The device id plus receipt counter is the kind of combination the criterion names, so it was judged true. It is borderline because two receipts cannot show that the counter never resets, and because the pair is unsigned and forgeable (a separate problem from the criterion, see below) | 0 of 3 (0.0 %) if both are judged false |
+| rcpt-001, rcpt-002 | hasUniqueId true | The device id plus receipt counter is the kind of combination the criterion names, so it was judged true. It is borderline because the FBiH document rulebook (Clan 17) confirms that the counter wraps to 0 after 999999, so the pair alone is not unique over time (the date and time and the total in the same QR complete the key, so the judgment is kept, and the fixtures are unchanged), and because the pair is unsigned and forgeable (a separate problem from the criterion, see below) | 0 of 3 (0.0 %) if both are judged false |
 | rcpt-003 | structured, hasTotal, hasUniqueId false | The total (and a signature-sized block) can be found in the bytes only by reverse-engineering an undocumented layout | 3 of 3 (100.0 %) if all three are judged true |
 
 Not a judgment about the rate but a finding that the criterion does not capture: the FBiH QR is unsigned text. A receipt that qualifies by the criterion (decoded, structured, total, unique id) can still be forged, so the rate says nothing about whether the amount is trustworthy. See `RECEIPT-FORMAT.md`, section "What a ReceiptParser and ReceiptVerifier must therefore do".
@@ -54,6 +54,17 @@ Not a judgment about the rate but a finding that the criterion does not capture:
 - Thermal paper problems: none observed by zxing-cpp on the photos; the photos are not a camera-preview test.
 - iOS scanning was not run (macOS only, and no device); the decoder evidence is not iOS evidence either.
 
+## Regulation findings and the no-go trigger
+
+Three rulebooks were supplied after the sample was decoded (two FBiH, one RS; kept outside version control, cited in `RECEIPT-FORMAT.md`, section "Regulatory background"). They change the evidence on the no-go trigger of success criterion 4 but not the verdict.
+
+- **No-go trigger of success criterion 4 ("Federation receipts carry no parseable QR"): NOT met.** The FBiH document rulebook (Clan 31) requires a QR on every fiscal receipt and every refund receipt, holding exactly four items: the fiscal module number (IBFM), the receipt number, the date and time of issue and the total including tax. Two of two real FBiH samples decoded and parse into those four fields. The sample is still two receipts from one shop, so this rests mainly on the regulation, not on a corpus.
+- **The verdict INVALID stands.** The corpus is 3 receipts, 3 sales, against the minimum of 30 and 20. The regulation does not change the computation, and no figure above was altered.
+- **Verification and forgeability are an explicit Phase 3 design blocker.** The FBiH QR is unsigned plain text. The printed 32-character code is an MD5 hash (FBiH systems rulebook, Clan 9 stav 5), an unkeyed hash that is not in the QR and whose inputs are not specified in the supplied texts: it can neither be verified by us nor does it prove authenticity. A QR can therefore be printed with any total, and the "amount cannot be edited by the shopper" guarantee needs an independent check that is not yet established.
+- **The dedupe key is weaker than assumed.** The receipt counter wraps to 0 after 999999 (Clan 17) and the refund receipt has its own independent counter, so (device id, counter) is not unique over time; the key must also include the date and time and the total. A refund receipt has a QR of identical shape with no type field, so even then a refund cannot be told from a sale from the QR alone. Where the receipt type comes from is an open design question (a shopper-supplied type is manipulable).
+- **Risk: regime change.** The supplied FBiH rulebooks are the old fiscal-device regime. Earlier research (not confirmed from these texts) indicates the new Law on Fiscalization of Transactions (Sl. novine FBiH 9/2026) has applied since February 2026, and its secondary regulations on receipt format were not supplied. The QR content and the printed code may change during the transition.
+- **RS: nothing new about the sample.** The supplied RS rulebook is issued under the old Law on Fiscal Cash Registers (Sl. glasnik RS 69/07) and has no QR rules (0 matches in Latin or Cyrillic spellings). It does not describe `rcpt-003`, a TaxCore PFR receipt. The RS format stays documented by one test-environment sample.
+
 ## Verdict
 
 Verdict: INVALID
@@ -64,13 +75,16 @@ Decision: pending
 
 **PENDING USER DECISION.** Claude does not decide this (a blocking-human gate, never auto-approved). The three options of plan 01-16 Task 3, with the facts above:
 
-1. `go`: proceed to design the parser from `RECEIPT-FORMAT.md`. Not supported by the evidence: three receipts are not a sample, and the FBiH QR cannot prove authenticity or amount without a verification step that is not yet established.
-2. `no-go-change-pilot`: change the pilot location or company (for example to Republika Srpska) before planning Phase 3. Not supported either: the rate is not computable on this sample; the RS sample is a test-environment receipt with an opaque blob.
+1. `go`: proceed to design the parser from `RECEIPT-FORMAT.md`. Not supported by the evidence: three receipts are not a sample, and the FBiH QR cannot prove authenticity or amount without a verification step that is not yet established (the printed MD5 code does not provide it).
+2. `no-go-change-pilot`: change the pilot location or company (for example to Republika Srpska) before planning Phase 3. Not supported either: the rate is not computable on this sample; the RS sample is a test-environment receipt with an opaque blob, and the supplied RS rulebook has no QR rules. The FBiH no-go trigger (no parseable QR) is not met.
 3. `collect-more`: collect more receipts first. This is what the INVALID verdict points to.
 
 Recommendation (not a decision): collect-more, with these next actions:
 
 - Collect at least 30 receipts including at least 20 sales across several fiscal device vendors, shops, days and paper conditions, plus copies, proformas, training and refund documents if available (RCPT-04 and the refund rule need them).
-- Verify the FBiH QR against the Tax Administration verification service: whether a lookup exists, what it needs (device id, counter, total, the printed 32-character code) and what it returns. This decides whether the "amount cannot be edited" guarantee is achievable in FBiH.
+- Obtain the new FBiH technical regulation on receipt format under the Law on Fiscalization of Transactions (Sl. novine FBiH 9/2026) and check whether the four-item QR and the printed code are kept; the supplied rulebooks are the old fiscal-device regime.
+- Obtain the current RS regulation or technical guide for fiscal receipts and their verification, and the TaxCore documentation of the verification URL; the supplied RS rulebook (Sl. glasnik RS 69/07) has no QR rules.
+- Verify the FBiH QR against the Tax Administration verification service: whether a lookup exists, what it needs (device id, counter, date and time, total) and what it returns. The printed 32-character code is an MD5 hash with unspecified inputs and cannot be used as proof. This decides whether the "amount cannot be edited" guarantee is achievable in FBiH.
+- Settle where the receipt type (sale or refund) comes from, since the QR has none and the sale and refund counters are independent; include real refund receipts and duplicates in the collection to see their QR.
 - Confirm the production RS TaxCore verification host and the layout of the `vl` blob, and decide the buyer-data privacy question for real RS receipts.
 - Scan on a physical Android device with the Shopper scanner test screen to settle KScan on thermal paper (D-11).
