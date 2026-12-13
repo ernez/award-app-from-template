@@ -131,6 +131,7 @@ Receipt discovery (collecting and decoding real fiscal receipts, RCPT-08) has it
 | `BACKEND_URL` | web image (run time) | no | where nginx forwards `/api/`, no path |
 | `KEYCLOAK_URL` | web image (run time) | no | where nginx forwards `/realms/` and `/resources/`, no path |
 | `KEYCLOAK_PUBLIC_URL` | web image (run time) | no | Keycloak origin the browser may contact (CSP `connect-src`) |
+| `NGINX_RESOLVER` | web image (run time) | no | optional; DNS server(s), space separated, that nginx uses to resolve `BACKEND_URL` and `KEYCLOAK_URL` at request time. When unset or empty, `web/docker-entrypoint.d/16-resolver.envsh` fills it at container start with the `nameserver` entries of the container's own `/etc/resolv.conf` (IPv6 addresses in brackets), and the container exits with an error if that file lists none. Compose sets nothing, so the default applies. On another host (for example Kubernetes) set it explicitly, for example `10.0.0.2` |
 | `VITE_OIDC_AUTHORITY` | web (build time) | no | public issuer baked into the bundle; public by design |
 | `VITE_OIDC_CLIENT_ID` | web (build time) | no | public client id (`myaward-ui`) |
 | `OIDC_ISSUER`, `API_BASE_URL`, `VERSION_CODE` | Android Gradle build | no | build-time inputs of the apps (same names as the backend's `OIDC_ISSUER`, different consumer) |
