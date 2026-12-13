@@ -9,7 +9,7 @@ Pilot scope: one company in the Federation of B&H, a few shoppers, real customer
 
 ### Identity & Access
 
-- [x] **AUTH-01**: User can sign in (email/password or Google) with one of four roles: Admin, Company, Shopper, Customer
+- [ ] **AUTH-01**: User can sign in (email/password or Google) with one of four roles: Admin, Company, Shopper, Customer
 - [ ] **AUTH-02**: Shopper belongs to exactly one company; a deactivated shopper loses access immediately
 - [ ] **AUTH-03**: Company users only see their own company's data (server-enforced)
 - [ ] **AUTH-04**: Company can invite and deactivate its shoppers
@@ -112,7 +112,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | Requirement | Phase | Status |
 |-------------|-------|--------|
 | FND-01 | Phase 1 | Complete |
-| AUTH-01 | Phase 1 | Complete |
+| AUTH-01 | Phase 1 | Gaps Found |
 | RCPT-08 | Phase 1 | Pending |
 | AUTH-02 | Phase 2 | Pending |
 | AUTH-03 | Phase 2 | Pending |

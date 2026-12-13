@@ -36,10 +36,10 @@ Decimal phases appear between their surrounding integers in numeric order.
 **Requirements**: FND-01, AUTH-01, RCPT-08
 **Success Criteria** (what must be TRUE):
   1. Admin and Company users sign in to the web app, and Shopper and Customer users sign in on the mobile sign-in screen, with email/password or Google; each sees their own name and role, and a user calling an endpoint meant for another role is refused.
-  2. The backend generates `contract/openapi.json`, the web and Kotlin clients are generated from it, and CI builds and tests the backend, web, Android and shared code and runs the iOS build on a macOS runner; a contract change that breaks a client fails CI. All configuration comes from environment variables and no secret is committed.
+  2. `contract/openapi.json` is hand-written (spec-first), the backend generates its Spring interfaces and DTOs from it, the web and Kotlin clients are generated from it, and CI builds and tests the backend, web, Android and shared code and runs the iOS build on a macOS runner; a contract change that breaks a client fails CI. All configuration comes from environment variables and no secret is committed.
   3. 30 to 50 real receipts from the pilot company are collected with their decoded QR payloads and fiscal device vendor and committed as parser test fixtures, and the mobile scanner reads them from paper on a physical Android device.
   4. The pilot receipt format is documented from the samples and a go/no-go decision is recorded: if the Federation receipts carry no parseable QR, the pilot location or company changes (for example to Republika Srpska) before Phase 3 is planned.
-**Plans**: 15/16 plans executed
+**Plans**: 16/16 plans executed
 
 Plans:
 **Wave 1**
@@ -72,7 +72,7 @@ Plans:
 
 **Wave 8** *(blocked on Wave 7 completion)*
 - [x] 01-12-PLAN.md — GitHub Actions workflows, contract-drift gate with drill, iOS Gradle job on macOS (wave 8)
-- [ ] 01-16-PLAN.md — Receipt corpus, format description, go/no-go computation and the recorded decision (wave 8)
+- [x] 01-16-PLAN.md — Receipt corpus, format description, go/no-go computation and the recorded decision (wave 8)
 
 **UI hint**: yes
 **Notes**: Fill in the CLAUDE.md project coordinates (product name, realm, CI system, deployment targets) during this phase. Verify early that Spring Modulith works on Spring Boot 4.2 and that the Kotlin generator accepts the OpenAPI 3.1 contract. Decide one role-gated mobile app versus two.
@@ -157,7 +157,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Foundations, Sign-in and Receipt Discovery | 15/16 | In Progress | - |
+| 1. Foundations, Sign-in and Receipt Discovery | 16/16 | In Progress | - |
 | 2. Company Onboarding and Tenancy | 0/TBD | Not started | - |
 | 3. Earn Points from a Real Receipt | 0/TBD | Not started | - |
 | 4. Fraud Guardrails and Review Queues | 0/TBD | Not started | - |
