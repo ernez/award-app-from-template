@@ -1,10 +1,13 @@
 // Consistency test between the committed corpus, RECEIPT-FORMAT.md, GO-NO-GO.md and the gate report (plan 01-16).
 // Run: node --test docs/receipt-discovery/tools/results-docs.test.mjs
-// It needs backend/target/receipt-corpus-report.md, which the gate writes:
+// It runs the real gate once for the committed corpus into a temp report (-Dreceipt.corpus.report), so it never
+// depends on backend/target/ state or on what another test or `mvnw clean` left there:
 //   (cd backend && ./mvnw -B test -Dtest=ReceiptCorpusGateTest -Dreceipt.corpus.gate=true)
-// It FAILS (never skips) when the corpus or the report is absent. No payload text appears in this file.
+// It FAILS (never skips) when the corpus is absent or the gate cannot run. No payload text appears in this file.
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { existsSync, mkdtempSync, readFileSync, readdirSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { describe, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -12,13 +15,27 @@ import { fileURLToPath } from 'node:url';
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = resolve(HERE, '..', '..', '..');
 const CORPUS = join(REPO, 'backend', 'src', 'test', 'resources', 'receipt-fixtures');
-const REPORT = join(REPO, 'backend', 'target', 'receipt-corpus-report.md');
 const FORMAT = join(REPO, 'docs', 'receipt-discovery', 'RECEIPT-FORMAT.md');
 const GO_NO_GO = join(REPO, 'docs', 'receipt-discovery', 'GO-NO-GO.md');
 
 function mustRead(path, hint) {
   assert.ok(existsSync(path), `missing ${path}${hint ? `: ${hint}` : ''}`);
   return readFileSync(path, 'utf8');
+}
+
+let gateReport;
+/** Runs the gate for the committed corpus into a private temp report, once per process. */
+function realGateReport() {
+  if (gateReport === undefined) {
+    const out = join(mkdtempSync(join(tmpdir(), 'rcpt-gate-')), 'receipt-corpus-report.md');
+    const slash = (p) => p.replace(/\\/g, '/');
+    const r = spawnSync('bash', ['-c',
+      `cd backend && ./mvnw -B test -Dtest=ReceiptCorpusGateTest -Dreceipt.corpus.gate=true -Dreceipt.corpus.report="${slash(out)}" -Djacoco.skip=true`],
+    { cwd: REPO, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, timeout: 600_000 });
+    assert.equal(r.status, 0, `the gate run for the committed corpus failed:\n${(r.stdout || '').slice(-3000)}${(r.stderr || '').slice(-1000)}`);
+    gateReport = mustRead(out, 'the gate did not write its report');
+  }
+  return gateReport;
 }
 
 function loadAll() {
@@ -29,7 +46,7 @@ function loadAll() {
     index, fixtures,
     format: mustRead(FORMAT),
     goNoGo: mustRead(GO_NO_GO),
-    report: mustRead(REPORT, 'run the corpus gate first: (cd backend && ./mvnw -B test -Dtest=ReceiptCorpusGateTest -Dreceipt.corpus.gate=true)'),
+    report: realGateReport(),
   };
 }
 

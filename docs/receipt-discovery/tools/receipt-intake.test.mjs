@@ -249,13 +249,15 @@ describe('end to end: synthetic intake, ingest, validator and gate (Maven)', () 
     assert.equal(r.code, 0, r.err);
 
     const slash = (p) => p.replace(/\\/g, '/');
+    // the synthetic report goes to a temp path: the default backend/target report belongs to the committed corpus
+    const reportFile = join(tmp('e2e-report'), 'receipt-corpus-report.md');
     const mvn = () => spawnSync('bash', ['-c',
-      `cd backend && ./mvnw -B test -Dtest=ReceiptCorpusGateTest -Dreceipt.corpus.gate=true -Dreceipt.corpus.dir="${slash(corpus)}" -Djacoco.skip=true`],
+      `cd backend && ./mvnw -B test -Dtest=ReceiptCorpusGateTest -Dreceipt.corpus.gate=true -Dreceipt.corpus.dir="${slash(corpus)}" -Dreceipt.corpus.report="${slash(reportFile)}" -Djacoco.skip=true`],
     { cwd: REPO, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
 
     const first = mvn();
     assert.equal(first.status, 0, first.stdout.slice(-3000) + first.stderr.slice(-1000));
-    const report = readFileSync(join(REPO, 'backend', 'target', 'receipt-corpus-report.md'), 'utf8');
+    const report = readFileSync(reportFile, 'utf8');
     assert.match(report, /Verdict: \*\*GO\*\*/);
 
     unlinkSync(join(corpus, 'rcpt-005.json'));

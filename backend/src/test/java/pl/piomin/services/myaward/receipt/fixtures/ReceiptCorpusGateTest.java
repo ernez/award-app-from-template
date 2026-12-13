@@ -21,7 +21,13 @@ class ReceiptCorpusGateTest {
 
     static final int MIN_RECEIPTS = 30;
     static final int MIN_SALES = 20;
-    static final Path REPORT = Path.of("target", "receipt-corpus-report.md");
+    static final Path DEFAULT_REPORT = Path.of("target", "receipt-corpus-report.md");
+
+    /** The report path: {@code -Dreceipt.corpus.report=...} lets a caller keep the default report untouched. */
+    static Path reportPath() {
+        String configured = System.getProperty("receipt.corpus.report");
+        return configured == null || configured.isBlank() ? DEFAULT_REPORT : Path.of(configured);
+    }
 
     @Test
     @EnabledIfSystemProperty(named = "receipt.corpus.gate", matches = "true")
@@ -33,8 +39,9 @@ class ReceiptCorpusGateTest {
 
         String report = "Corpus directory: " + corpusDir.toAbsolutePath() + "\n\n" + result.toMarkdown();
         System.out.println(report);
-        Files.createDirectories(REPORT.getParent());
-        Files.writeString(REPORT, report, StandardCharsets.UTF_8);
+        Path reportFile = reportPath().toAbsolutePath();
+        Files.createDirectories(reportFile.getParent());
+        Files.writeString(reportFile, report, StandardCharsets.UTF_8);
 
         assertThat(result.passed()).as("the corpus must be valid and large enough:%n%s", report).isTrue();
     }
