@@ -19,7 +19,9 @@ Where things live:
 |------|----------|
 | Fixtures and manifest (decoded payloads and metadata only) | `backend/src/test/resources/receipt-fixtures/` |
 | Raw images, if kept at all | Outside the repository, or `docs/receipt-discovery/raw/` (git-ignored) |
-| Format description and go/no-go decision (written once the sample is in) | `docs/receipt-discovery/RECEIPT-FORMAT.md` |
+| Format description | [RECEIPT-FORMAT.md](RECEIPT-FORMAT.md) (from the committed fixtures) |
+| Go/no-go record and the user's decision | [GO-NO-GO.md](GO-NO-GO.md); consistency test `node --test docs/receipt-discovery/tools/results-docs.test.mjs` (needs the gate report: run the gate first; the intake tool's end-to-end test overwrites that report with a synthetic one, so rerun the gate afterwards) |
+| Corpus (currently a 3-receipt substitute sample, see its README) | `backend/src/test/resources/receipt-fixtures/` |
 
 ## Rules in one place
 
