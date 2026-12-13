@@ -11,6 +11,7 @@ This workstream starts now. It gates Phase 3 (the receipt parser) but not the re
 | [CAPTURE-CHECKLIST.md](CAPTURE-CHECKLIST.md) | What to collect, the sample mix, the per-receipt record, privacy and redaction rules |
 | [DECODING-PROCEDURE.md](DECODING-PROCEDURE.md) | Scanning steps on a physical Android device, recording failures, the go/no-go computation |
 | [FIXTURE-SCHEMA.md](FIXTURE-SCHEMA.md) | Authoritative manifest and fixture fields; read by the fixture validator in plan 01-08 |
+| [INTAKE-FORMAT.md](INTAKE-FORMAT.md) | The JSON Lines hand-off file kept outside the repository and the ingest tool `tools/receipt-intake.mjs` that turns it into fixtures (run its tests with `node --test "docs/receipt-discovery/tools/*.test.mjs"`) |
 
 Where things live:
 
