@@ -176,7 +176,7 @@ describe('negative: one test per rule, with the line and field named', () => {
     assert.match(only([decoded(1, { id: 'rcpt-001' })]), /field id: unknown field/);
   });
   test('malformed JSON reports the line number only', () => {
-    const parsed = parseIntake('{"a":1}\n{secret-looking-text\n');
+    const parsed = parseIntake('{"a":1}\n{sentinel-looking-text\n');
     assert.deepEqual(parsed.errors, ['line 2: not valid JSON']);
   });
   test('judgement flags must be boolean when decoded, and null when undecoded', () => {
@@ -218,15 +218,15 @@ describe('negative: one test per rule, with the line and field named', () => {
   });
 
   test('error messages and output never contain the payload text', () => {
-    const secret = 'FICTIONAL-SECRET-PAYLOAD-7741';
-    const rows = [decoded(1, { payloadRaw: `${secret};ref=4111111111111111`, receiptType: 'bogus' }), decoded(2, { payloadRaw: secret })];
+    const sentinel = 'FICTIONAL-SENTINEL-PAYLOAD-7741';
+    const rows = [decoded(1, { payloadRaw: `${sentinel};ref=4111111111111111`, receiptType: 'bogus' }), decoded(2, { payloadRaw: sentinel })];
     const intake = writeIntake(rows);
     const r = run(['--check', '--intake', intake, '--repo-root', tmp('root')]);
     assert.equal(r.code, 1);
-    assert.doesNotMatch(r.err + r.out, new RegExp(secret));
-    const ok = run(['--check', '--intake', writeIntake([decoded(3, { payloadRaw: secret })]), '--repo-root', tmp('root')]);
+    assert.doesNotMatch(r.err + r.out, new RegExp(sentinel));
+    const ok = run(['--check', '--intake', writeIntake([decoded(3, { payloadRaw: sentinel })]), '--repo-root', tmp('root')]);
     assert.equal(ok.code, 0);
-    assert.doesNotMatch(ok.out + ok.err, new RegExp(secret));
+    assert.doesNotMatch(ok.out + ok.err, new RegExp(sentinel));
   });
 
   test('the tool source never logs a payload variable', () => {
