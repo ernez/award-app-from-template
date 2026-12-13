@@ -21,4 +21,4 @@
 - B2 mutation: `handleExceptionInternal` overridden to return `text/plain` with exception class name and message. Result: 5 of 7 failed (content type `text/plain` instead of `application/problem+json`; 405 also lost its Allow header); the positive control and the 401 test stayed green.
 
 ## Full verify
-`cd backend && ./mvnw -B clean verify`: BUILD SUCCESS. 125 failsafe integration tests plus the surefire unit tests, 0 failures, 0 errors, 0 skipped, integration tests ran (not skipped). JaCoCo: "All coverage checks have been met" (80% gate). The "Not a managed type ... AppUser" flake did not appear (0 occurrences in the log). No H2.
+`cd backend && ./mvnw -B clean verify`: BUILD SUCCESS. Surefire: 134 run, 0 failures, 1 skipped (pre-existing, `ReceiptCorpusGateTest`, not from this change). Failsafe integration tests: 125 run, 0 failures, 0 skipped (they ran). JaCoCo: "All coverage checks have been met" (80% gate). The "Not a managed type ... AppUser" flake did not appear (0 occurrences in the log). No H2.
