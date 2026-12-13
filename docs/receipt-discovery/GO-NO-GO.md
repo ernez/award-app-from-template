@@ -1,6 +1,6 @@
 # Go/no-go record (RCPT-08, D-10)
 
-**Status: the gate verdict is INVALID, which is neither GO nor NO-GO.** The corpus is a substitute sample of three receipts (pilot-company access was not arranged, plan 01-03 Task 2 BLOCKED), far below the minimum of 30 receipts and 20 sales. The tooling reports this honestly as a shortfall; it is not a failure of the tooling. The rate below is shown for transparency and must not be read as a result about a pilot company. The human decision is PENDING (see `## Decision`).
+**Status: the gate verdict is INVALID, which is neither GO nor NO-GO.** The corpus is a substitute sample of three receipts (pilot-company access was not arranged, plan 01-03 Task 2 BLOCKED), far below the minimum of 30 receipts and 20 sales. The tooling reports this honestly as a shortfall; it is not a failure of the tooling. The rate below is shown for transparency and must not be read as a result about a pilot company. The human decision is recorded in `## Decision`: go (FBiH), decided by the user on 2026-12-13 with the risks listed there.
 
 ## Computation
 
@@ -71,15 +71,26 @@ Verdict: INVALID
 
 ## Decision
 
-Decision: pending
+Decision: go (FBiH)
 
-**PENDING USER DECISION.** Claude does not decide this (a blocking-human gate, never auto-approved). The three options of plan 01-16 Task 3, with the facts above:
+**Decided by the user on 2026-12-13** (plan 01-16 Task 3, a blocking-human gate; Claude did not decide it): proceed to design the parser from `RECEIPT-FORMAT.md` on the Federation of Bosnia and Herzegovina format.
+
+The user chose `go` against Claude's recommendation (`collect-more`) and against the gate verdict (INVALID: three receipts, minimum 30 with 20 sales). That is a recorded acceptance of the following risks, which Phase 3 planning must carry as explicit blockers or acceptance criteria and not drop:
+
+1. **Sample size.** Three receipts (two real FBiH receipts from one shop, one RS test-environment receipt) are not a sample. The 80 percent rule (D-10) has not been evaluated on real pilot data. Collect at least 30 receipts (at least 20 sales) from the pilot company before the pilot, and re-run `ReceiptCorpusGateTest`; a NO-GO or INVALID result then reopens this decision.
+2. **Unsigned, forgeable QR.** The FBiH QR carries device id, counter, date-time and total with no signature. Without an independent verification step (Tax Administration lookup or equivalent) the core guarantee "the amount cannot be edited" is not achievable for FBiH. Phase 3 must settle verification first.
+3. **Dedupe key.** The receipt counter wraps after 999999 and sale and refund counters are independent, so the key must include device id, counter, date-time and total.
+4. **Refund detection.** The QR has no receipt-type field, so a refund receipt cannot be told from a sale by the QR. Where the type comes from is an open design question.
+5. **Regulation transition.** The supplied FBiH rulebooks are the old fiscal-device regime; the new Law on Fiscalization of Transactions (Sl. novine FBiH 9/2026) and its receipt-format regulation were not supplied and may change the format.
+6. **Unrun checks.** KScan on thermal paper on a physical Android device is NOT RUN. The RS format (current regulation, production host, buyer data in the signed blob) is undecided; this decision covers FBiH only.
+
+The three options of plan 01-16 Task 3 as they stood, kept for the record:
 
 1. `go`: proceed to design the parser from `RECEIPT-FORMAT.md`. Not supported by the evidence: three receipts are not a sample, and the FBiH QR cannot prove authenticity or amount without a verification step that is not yet established (the printed MD5 code does not provide it).
 2. `no-go-change-pilot`: change the pilot location or company (for example to Republika Srpska) before planning Phase 3. Not supported either: the rate is not computable on this sample; the RS sample is a test-environment receipt with an opaque blob, and the supplied RS rulebook has no QR rules. The FBiH no-go trigger (no parseable QR) is not met.
 3. `collect-more`: collect more receipts first. This is what the INVALID verdict points to.
 
-Recommendation (not a decision): collect-more, with these next actions:
+Claude's recommendation at the time (not followed; the next actions below still apply as pre-pilot and Phase 3 prerequisites):
 
 - Collect at least 30 receipts including at least 20 sales across several fiscal device vendors, shops, days and paper conditions, plus copies, proformas, training and refund documents if available (RCPT-04 and the refund rule need them).
 - Obtain the new FBiH technical regulation on receipt format under the Law on Fiscalization of Transactions (Sl. novine FBiH 9/2026) and check whether the four-item QR and the printed code are kept; the supplied rulebooks are the old fiscal-device regime.
