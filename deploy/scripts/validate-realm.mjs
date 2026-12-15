@@ -1,8 +1,12 @@
 // Static validator for the Keycloak realm import file (Node built-ins only).
 // CLI: node deploy/scripts/validate-realm.mjs [--production] [path]   (default: deploy/keycloak/myaward-realm.json)
 // Library: import { validateRealm } from './validate-realm.mjs'; validateRealm(realm, { production }) returns string[].
-// --production adds the rules that the local development realm file deliberately does not meet (no SMTP locally); run it
-// on the realm file that a non-local environment imports. See docs/KEYCLOAK-HARDENING.md.
+// --production adds the rules that the local development realm file deliberately does not meet; run it on the realm file
+// that a non-local environment imports. See docs/KEYCLOAK-HARDENING.md. The production rules are:
+//   verifyEmail true and sslRequired external or all (the local stack has no SMTP server), smtpServer configured, and
+//   no enabled identity provider whose clientId or clientSecret is missing, empty, the unset marker or a placeholder
+//   whose default is empty or the unset marker (the local file imports Google enabled with the unset default so the
+//   local stack starts without credentials; a non-local realm must not carry that state).
 // Each rule encodes a trap found in research (01-RESEARCH.md Pitfalls 1 to 4) or a threat in the plan.
 
 import { readFileSync } from 'node:fs';
@@ -19,10 +23,28 @@ const MAX_SSO_LIFESPAN_SECONDS = 90 * 24 * 3600;
 const BACKEND_REALM_MGMT_ROLES = ['manage-users', 'query-users', 'view-realm', 'view-users'];
 const SECRET_KEYS = new Set(['secret', 'clientSecret', 'registrationAccessToken', 'password', 'privateKey']);
 const PLACEHOLDER = /^\$\{[A-Za-z0-9_.]+(:[^}]*)?\}$/;
+const UNSET_MARKER = 'unset';
 const ABSOLUTE_URI = /^([a-zA-Z][a-zA-Z0-9+.-]*):\/\/([^/]*)(.*)$/;
 
 const sorted = (list) => [...(list ?? [])].sort();
 const same = (a, b) => JSON.stringify(sorted(a)) === JSON.stringify(sorted(b));
+
+/** Why a provider credential is a placeholder rather than a real value, or null when it can be a real one. */
+function placeholderCredentialProblem(value) {
+  if (typeof value !== 'string') return 'is missing';
+  const text = value.trim();
+  if (text === '') return 'is empty';
+  if (text.toLowerCase() === UNSET_MARKER) return 'is the unset marker';
+  if (PLACEHOLDER.test(text)) {
+    const separator = text.indexOf(':');
+    if (separator >= 0) {
+      const fallback = text.slice(separator + 1, -1).trim();
+      if (fallback === '') return 'is a placeholder with an empty default';
+      if (fallback.toLowerCase() === UNSET_MARKER) return 'is a placeholder with the unset marker as default';
+    }
+  }
+  return null;
+}
 
 function redirectErrors(clientId, uri) {
   const match = ABSOLUTE_URI.exec(uri);
@@ -95,6 +117,17 @@ export function validateRealm(realm, { production = false } = {}) {
     if (!['external', 'all'].includes(realm.sslRequired)) err('production: sslRequired must be external or all');
     if (!realm.smtpServer || typeof realm.smtpServer !== 'object' || !realm.smtpServer.host) {
       err('production: smtpServer must be configured, otherwise verifyEmail locks every new customer out');
+    }
+    // The local file imports Google enabled with `${GOOGLE_CLIENT_ID:unset}`: the local stack starts without credentials
+    // and the sign-in button reaches a Google error page. In a non-local realm that is a live provider that cannot work.
+    for (const provider of realm.identityProviders ?? []) {
+      if (provider.enabled === false) continue;
+      for (const key of ['clientId', 'clientSecret']) {
+        const problem = placeholderCredentialProblem(provider.config?.[key]);
+        if (problem) {
+          err(`production: identity provider ${provider.alias}: config.${key} ${problem}; it must not be empty or the unset marker (real credentials come through a placeholder without that default, or import the provider disabled)`);
+        }
+      }
     }
   }
 

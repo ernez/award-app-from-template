@@ -22,7 +22,7 @@ cp deploy/.env.example deploy/.env      # local-only placeholders; deploy/.env i
 
 `VITE_OIDC_AUTHORITY` and `VITE_OIDC_CLIENT_ID` must be present in `deploy/.env` (the example file has both): the web image build has no default for them and fails when either is empty or missing; Compose evaluates required variables of every service, also of the `app` profile when it is not selected, so the base stack (without `--profile app`) refuses to start too when either value is missing from the environment (checked with `docker compose config`); an older copy of `deploy/.env` without them needs the two lines added, the values come from `deploy/.env.example`.
 
-Edit `deploy/.env` if you want other local values. The bootstrap passwords must be at least 12 characters and the three bootstrap emails must differ. To use "Sign in with Google" also set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`: create an OAuth client of type Web application in Google Cloud with the authorized redirect URI `http://localhost:8080/realms/myaward/broker/google/endpoint`. Leave them empty to work without Google.
+Edit `deploy/.env` if you want other local values. The bootstrap passwords must be at least 12 characters and the three bootstrap emails must differ. To use "Sign in with Google" also set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`: create an OAuth client of type Web application in Google Cloud with the authorized redirect URI `http://localhost:8080/realms/myaward/broker/google/endpoint`. With them empty, Compose passes the value `unset` and the realm still imports the Google provider enabled, so the "Sign in with Google" button is shown and leads to a Google page that refuses the placeholder client; email and password sign-in is unaffected. The production profile of `deploy/scripts/validate-realm.mjs` rejects that state (`docs/KEYCLOAK-HARDENING.md`).
 
 ## 3. Start the identity stack and the backend (development mode)
 
@@ -114,8 +114,8 @@ Receipt discovery (collecting and decoding real fiscal receipts, RCPT-08) has it
 | `KC_BOOTSTRAP_ADMIN_USERNAME` | Keycloak | no | master-realm console admin (local) |
 | `KC_BOOTSTRAP_ADMIN_PASSWORD` | Keycloak | yes | its password |
 | `MYAWARD_BACKEND_CLIENT_SECRET` | Compose, Keycloak | yes | secret of the service-account client `myaward-backend`; applied after realm import by `set-backend-secret.mjs` |
-| `GOOGLE_CLIENT_ID` | Keycloak | no | Google OAuth client id (empty: Google disabled) |
-| `GOOGLE_CLIENT_SECRET` | Keycloak | yes | Google OAuth client secret |
+| `GOOGLE_CLIENT_ID` | Keycloak | no | Google OAuth client id (empty: the provider is still imported enabled with the value `unset`; the Google button then reaches a Google error page, email and password sign-in works) |
+| `GOOGLE_CLIENT_SECRET` | Keycloak | yes | Google OAuth client secret (empty: imported as `unset`, see `GOOGLE_CLIENT_ID`) |
 | `PORT` | backend | no | listen port (default 8081) |
 | `DB_URL` | backend | no | JDBC URL |
 | `DB_USERNAME` | backend | no | database user |

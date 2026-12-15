@@ -72,7 +72,18 @@ rejects('password policy allows the username', (r) => { r.passwordPolicy = 'leng
 rejects('password policy allows the email', (r) => { r.passwordPolicy = 'length(12) and notUsername'; }, /notEmail/);
 
 // ---- production profile (review WR-03) --------------------------------------------------------------------------
-const productionRealm = () => mutate((r) => { r.verifyEmail = true; r.smtpServer = { host: 'smtp.invalid', from: 'no-reply@invalid.example' }; });
+const productionRealm = () => mutate((r) => {
+  r.verifyEmail = true;
+  r.smtpServer = { host: 'smtp.invalid', from: 'no-reply@invalid.example' };
+  // Real credentials come through placeholders without the unset default (review PR 3, finding 6).
+  r.identityProviders[0].config.clientId = '${GOOGLE_CLIENT_ID}';
+  r.identityProviders[0].config.clientSecret = '${GOOGLE_CLIENT_SECRET}';
+});
+const googleErrors = (change) => {
+  const realm = productionRealm();
+  change(realm.identityProviders[0]);
+  return validateRealm(realm, { production: true }).filter((e) => /production: identity provider/.test(e));
+};
 
 test('production profile: the local realm file is rejected because verifyEmail is off and there is no SMTP (documented residual risk)', () => {
   const errors = validateRealm(original, { production: true });
@@ -92,6 +103,59 @@ test('production profile: each production rule bites', () => {
   assert.ok(validateRealm(noVerify, { production: true }).some((e) => /verifyEmail must be true/.test(e)));
   assert.ok(validateRealm(noSmtp, { production: true }).some((e) => /smtpServer must be configured/.test(e)));
   assert.ok(validateRealm(noTls, { production: true }).some((e) => /sslRequired/.test(e)));
+});
+
+test('production profile: google credentials with the unset default, the literal unset marker, an empty value or no value are rejected, naming the provider and the key', () => {
+  const cases = [
+    ['clientId', '${GOOGLE_CLIENT_ID:unset}', /identity provider google: config\.clientId is a placeholder with the unset marker/],
+    ['clientSecret', '${GOOGLE_CLIENT_SECRET:unset}', /identity provider google: config\.clientSecret is a placeholder with the unset marker/],
+    ['clientId', '${GOOGLE_CLIENT_ID:UNSET}', /config\.clientId is a placeholder with the unset marker/],
+    ['clientSecret', 'unset', /config\.clientSecret is the unset marker/],
+    ['clientId', '  Unset ', /config\.clientId is the unset marker/],
+    ['clientId', '${GOOGLE_CLIENT_ID:}', /config\.clientId is a placeholder with an empty default/],
+    ['clientSecret', '', /config\.clientSecret is empty/],
+    ['clientSecret', '   ', /config\.clientSecret is empty/],
+    ['clientId', undefined, /config\.clientId is missing/],
+    ['clientSecret', 42, /config\.clientSecret is missing/],
+  ];
+  for (const [key, value, pattern] of cases) {
+    const errors = googleErrors((provider) => {
+      if (value === undefined) delete provider.config[key]; else provider.config[key] = value;
+    });
+    assert.equal(errors.length, 1, `${key}=${JSON.stringify(value)}: ${errors.join('\n')}`);
+    assert.match(errors[0], pattern, `${key}=${JSON.stringify(value)}`);
+  }
+});
+
+test('production profile: google credentials as placeholders without a default or with a real-looking default are accepted', () => {
+  assert.deepEqual(googleErrors(() => {}), []);
+  assert.deepEqual(googleErrors((provider) => { provider.config.clientId = '${GOOGLE_CLIENT_ID:123456.apps.example}'; }), []);
+  assert.deepEqual(googleErrors((provider) => { provider.config.clientSecret = '${GOOGLE_CLIENT_SECRET:from-the-secret-store}'; }), []);
+});
+
+test('production profile: google is not checked when the provider is imported disabled, whatever its values', () => {
+  assert.deepEqual(googleErrors((provider) => {
+    provider.enabled = false;
+    provider.config.clientId = '${GOOGLE_CLIENT_ID:unset}';
+    provider.config.clientSecret = '';
+  }), []);
+  // Not explicitly disabled means enabled: an absent flag is checked too.
+  assert.equal(googleErrors((provider) => { delete provider.enabled; provider.config.clientId = 'unset'; }).length, 1);
+});
+
+test('production profile: google rule fails the local realm file on top of verifyEmail and SMTP, while the default profile stays clean', () => {
+  const errors = validateRealm(original, { production: true });
+  assert.ok(errors.some((e) => /production: identity provider google: config\.clientId/.test(e)), errors.join('\n'));
+  assert.ok(errors.some((e) => /production: identity provider google: config\.clientSecret/.test(e)), errors.join('\n'));
+  assert.deepEqual(validateRealm(original), [], 'the default profile accepts the local file');
+});
+
+test('production profile: the CLI prints the google rule for the local realm file', () => {
+  const script = resolve(dirname(fileURLToPath(import.meta.url)), 'validate-realm.mjs');
+  const production = spawnSync(process.execPath, [script, '--production'], { encoding: 'utf8' });
+  assert.equal(production.status, 1);
+  assert.match(production.stderr, /FAIL production: identity provider google: config\.clientId/);
+  assert.match(production.stderr, /FAIL production: identity provider google: config\.clientSecret/);
 });
 
 test('production profile: the CLI flag fails on the local realm file and passes without the flag', () => {
