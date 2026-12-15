@@ -6,9 +6,12 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import pl.piomin.services.myaward.shared.api.ApiError
 import pl.piomin.services.myaward.shared.api.ApiResult
@@ -29,6 +32,9 @@ import pl.piomin.services.myaward.shared.auth.Tokens
  * or rejected session leaves no tokens behind; the profile shown comes from the server, never
  * from a token claim; nothing about tokens or claims is logged; failure codes are stable machine
  * codes, never provider or server text.
+ *
+ * @param sessionEnded emits when the bearer client ended the session outside this view model (the
+ *   refresh was rejected for good and the tokens were cleared); each element acts like [signedOut].
  */
 class SessionViewModel(
     private val authClient: AuthClient,
@@ -36,10 +42,15 @@ class SessionViewModel(
     private val meRepository: MeRepository,
     private val roleGate: RoleGate,
     dispatcher: CoroutineDispatcher,
+    sessionEnded: Flow<Unit> = emptyFlow(),
 ) : ViewModel(CoroutineScope(SupervisorJob() + dispatcher)) {
     private val mutableState = MutableStateFlow<SessionState>(SessionState.SignedOut)
 
     val state: StateFlow<SessionState> = mutableState.asStateFlow()
+
+    init {
+        viewModelScope.launch { sessionEnded.collect { signedOut() } }
+    }
 
     /** Opens the system browser for sign-in. Ignored while a sign-in is already running. */
     fun signIn() {
@@ -68,6 +79,16 @@ class SessionViewModel(
                 }
             }
         }
+    }
+
+    /**
+     * The session was ended elsewhere (the bearer client cleared the tokens after a refresh the identity
+     * provider rejected): moves SignedIn to SignedOut and does nothing in any other state, so a running
+     * sign-in or a failure code is never overwritten. It does not clear tokens or call the identity
+     * provider: the tokens are already gone and the refresh token is already rejected.
+     */
+    fun signedOut() {
+        mutableState.update { if (it is SessionState.SignedIn) SessionState.SignedOut else it }
     }
 
     /** Signs out locally first, then ends the identity-provider session if it can be reached. */

@@ -3,6 +3,8 @@ package pl.piomin.services.myaward.shared.session
 import app.cash.turbine.test
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -44,8 +46,17 @@ class SessionViewModelTest {
         store: TokenStore = FakeTokenStore(),
         me: FakeMeRepository = FakeMeRepository(ApiResult.Success(serverMe)),
         authOverride: AuthClient? = null,
+        sessionEnded: Flow<Unit> = emptyFlow(),
     ): Rig {
-        val vm = SessionViewModel(authOverride ?: auth, store, me, RoleGate(required), StandardTestDispatcher(testScheduler))
+        val vm =
+            SessionViewModel(
+                authOverride ?: auth,
+                store,
+                me,
+                RoleGate(required),
+                StandardTestDispatcher(testScheduler),
+                sessionEnded,
+            )
         return Rig(auth, store, me, vm)
     }
 
@@ -387,5 +398,82 @@ class SessionViewModelTest {
 
         assertEquals(SessionState.SignedOut, settled(r) { signOut() })
         assertEquals(1, r.auth.signOutCalls)
+    }
+
+    // ---- the bearer client ended the session ----
+
+    @Test
+    fun `signedOut on a SignedIn session gives SignedOut and leaves the store and the provider alone`() = runTest {
+        val store = FakeTokenStore(tokensFor("customer"))
+        val r = rig(store = store)
+        assertEquals(SessionState.SignedIn(serverMe), settled(r) { restore() })
+
+        assertEquals(SessionState.SignedOut, settled(r) { signedOut() })
+        // The bearer client has already cleared the tokens in real use; this call must not do it again.
+        assertEquals(tokensFor("customer"), store.load())
+        assertEquals(0, r.auth.signOutCalls)
+    }
+
+    @Test
+    fun `signedOut leaves SignedOut, SigningIn, Failed and Refused exactly as they were`() = runTest {
+        val idle = rig()
+        assertEquals(SessionState.SignedOut, settled(idle) { signedOut() })
+
+        val release = CompletableDeferred<AuthOutcome>()
+        val slow = object : AuthClient {
+            override suspend fun signIn(): AuthOutcome = release.await()
+
+            override suspend fun refresh(): AuthOutcome = AuthOutcome.Cancelled
+
+            override suspend fun signOut(idTokenHint: String?) = Unit
+        }
+        val running = rig(authOverride = slow)
+        running.vm.signIn()
+        advanceUntilIdle()
+        assertEquals(SessionState.SigningIn, settled(running) { signedOut() })
+        release.complete(AuthOutcome.Cancelled)
+        advanceUntilIdle()
+
+        val failed = rig(auth = FakeAuthClient(signInOutcomes = listOf(AuthOutcome.Failed("access_denied"))))
+        settled(failed) { signIn() }
+        assertEquals(SessionState.Failed("access_denied"), settled(failed) { signedOut() })
+
+        val refused = rig(auth = FakeAuthClient(signInOutcomes = listOf(AuthOutcome.Success(tokensFor("shopper")))))
+        val refusedState = settled(refused) { signIn() }
+        assertEquals(refusedState, settled(refused) { signedOut() })
+        assertEquals(SessionState.Refused(Role.CUSTOMER, setOf(Role.SHOPPER)), refusedState)
+    }
+
+    @Test
+    fun `an event on the sessionEnded flow ends a SignedIn session like signedOut`() = runTest {
+        val signal = SessionEndSignal()
+        val r = rig(store = FakeTokenStore(tokensFor("customer")), sessionEnded = signal.events)
+        assertEquals(SessionState.SignedIn(serverMe), settled(r) { restore() })
+
+        signal.notifyEnded()
+        advanceUntilIdle()
+
+        assertEquals(SessionState.SignedOut, r.vm.state.value)
+        assertEquals(0, r.auth.signOutCalls)
+    }
+
+    @Test
+    fun `without an event the session stays SignedIn`() = runTest {
+        val signal = SessionEndSignal()
+        val r = rig(store = FakeTokenStore(tokensFor("customer")), sessionEnded = signal.events)
+
+        assertEquals(SessionState.SignedIn(serverMe), settled(r) { restore() })
+        advanceUntilIdle()
+
+        assertEquals(SessionState.SignedIn(serverMe), r.vm.state.value)
+    }
+
+    @Test
+    fun `an event raised before the view model exists does not end the session it later restores`() = runTest {
+        val signal = SessionEndSignal()
+        signal.notifyEnded()
+        val r = rig(store = FakeTokenStore(tokensFor("customer")), sessionEnded = signal.events)
+
+        assertEquals(SessionState.SignedIn(serverMe), settled(r) { restore() })
     }
 }
