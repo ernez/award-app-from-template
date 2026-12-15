@@ -78,6 +78,19 @@ class MeEndToEndIT {
     }
 
     @Test
+    void aSubjectOverTheColumnSizeAnswers401NotAnErrorAndWritesNoRow() throws Exception {
+        String subject = "e2e-" + "z".repeat(61); // 65 characters
+        String token = TestJwtIssuer.token().subject(subject).name("Long Subject").roles("customer").build();
+
+        mockMvc.perform(get("/api/me").header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+                .andExpect(status().isUnauthorized());
+
+        assertThat(subject).hasSize(65);
+        assertThat(rowCount(subject)).isZero();
+        assertThat(rowCount(subject.substring(0, 64))).isZero();
+    }
+
+    @Test
     void noTokenIsRefusedAndWritesNothing() throws Exception {
         mockMvc.perform(get("/api/me")).andExpect(status().isUnauthorized());
     }

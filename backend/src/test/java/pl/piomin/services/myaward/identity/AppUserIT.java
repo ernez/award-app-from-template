@@ -10,6 +10,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.core.env.Environment;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.oauth2.server.resource.InvalidBearerTokenException;
 import pl.piomin.services.myaward.support.PostgresContainerConfig;
 
 /** Flyway owns the schema, Hibernate only validates it, and the upsert behaves in real PostgreSQL 18. */
@@ -131,5 +132,67 @@ class AppUserIT {
     @Test
     void unknownSubjectIsNotFound() {
         assertThat(repository.findBySubject("it-never-seen")).isEmpty();
+    }
+
+    @Test
+    void aLaterTokenWithoutAnEmailKeepsTheStoredEmailButStillUpdatesNameAndLastSeen() {
+        service.recordSeen("it-keep-email", "kept@example.test", "Before");
+        AppUser first = repository.findBySubject("it-keep-email").orElseThrow();
+
+        service.recordSeen("it-keep-email", null, "After");
+        AppUser second = repository.findBySubject("it-keep-email").orElseThrow();
+
+        assertThat(second.getEmail()).isEqualTo("kept@example.test");
+        assertThat(second.getDisplayName()).isEqualTo("After");
+        assertThat(second.getLastSeenAt()).isAfter(first.getLastSeenAt());
+    }
+
+    @Test
+    void aLaterOverlongEmailAlsoKeepsTheStoredEmail() {
+        service.recordSeen("it-keep-email-long", "kept2@example.test", "Name");
+
+        service.recordSeen("it-keep-email-long", "x".repeat(330) + "@example.test", "Name");
+
+        assertThat(repository.findBySubject("it-keep-email-long").orElseThrow().getEmail())
+                .isEqualTo("kept2@example.test");
+    }
+
+    @Test
+    void aLaterNonNullEmailReplacesTheStoredOne() {
+        service.recordSeen("it-replace-email", "old@example.test", "Name");
+
+        service.recordSeen("it-replace-email", "new@example.test", "Name");
+
+        assertThat(repository.findBySubject("it-replace-email").orElseThrow().getEmail())
+                .isEqualTo("new@example.test");
+    }
+
+    @Test
+    void aSubjectOfExactlyTheColumnSizeIsStored() {
+        String subject = "b".repeat(AppUserService.SUBJECT_MAX);
+
+        service.recordSeen(subject, null, "Boundary");
+
+        assertThat(rows(subject)).isEqualTo(1);
+    }
+
+    @Test
+    void aSubjectOfSupplementaryCharactersIsCountedInCharactersNotUtf16Units() {
+        String subject = "\uD83D\uDE00".repeat(AppUserService.SUBJECT_MAX); // 64 characters, 128 UTF-16 units
+
+        service.recordSeen(subject, null, "Emoji");
+
+        assertThat(rows(subject)).isEqualTo(1);
+    }
+
+    @Test
+    void aSubjectOverTheColumnSizeIsRefusedAndWritesNoRow() {
+        String subject = "c".repeat(AppUserService.SUBJECT_MAX + 1);
+
+        assertThatThrownBy(() -> service.recordSeen(subject, null, "Too Long"))
+                .isInstanceOf(InvalidBearerTokenException.class);
+
+        assertThat(rows(subject)).isZero();
+        assertThat(rows(subject.substring(0, AppUserService.SUBJECT_MAX))).as("no cut identity").isZero();
     }
 }
