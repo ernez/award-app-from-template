@@ -4,10 +4,10 @@ current_phase: 01
 current_phase_name: Foundations, Sign-in and Receipt Discovery
 status: verifying
 stopped_at: 01-16 paused at Task 3 decision checkpoint (go / no-go-change-pilot / collect-more), awaiting user
-last_updated: "2026-12-13T16:34:22.865Z"
+last_updated: "2026-12-15T22:47:15.959Z"
 last_activity: 2026-12-10
 last_activity_desc: Phase 01 execution started
-state_head: 9a9b08ffb78885c9b0007fccd142ccf7ebca2032
+state_head: 9312c252bda5d197e29434e9fc66591e160dad35
 progress:
   total_phases: 6
   completed_phases: 0
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-08)
 Phase: 01 (Foundations, Sign-in and Receipt Discovery) — EXECUTING
 Plan: 16 of 16
 Status: Phase complete — ready for verification
-Last activity: 2026-12-10 — Phase 01 execution started
+Last activity: 2026-12-15 - Completed quick task 261215-w6d: PR #3 code-review fixes
 
 Progress: [░░░░░░░░░░] 0%
 
@@ -125,6 +125,12 @@ Recent decisions affecting current work:
 - [Phase 6]: Redemption value model undefined (product decision). B&H data protection and points tax treatment need local counsel.
 - [Project]: Auto-credit without customer pre-approval is marked "Revisit (collusion exposure)"; Phase 4 review queues are the primary control.
 - Plan 01-10 device checks NOT RUN (no Android device): Shopper sign-in, role refusal and KScan decoding on thermal paper must be verified on a phone before plan 01-14 relies on KScan; checklist is in 01-10-SUMMARY.md
+
+### Quick Tasks Completed
+
+| # | Description | Date | Commit | Directory |
+|---|-------------|------|--------|-----------|
+| 261215-w6d | Apply the 7 PR #3 code-review fixes (CI filters and tooling workflow, session sign-out, iOS Keychain, AppUser email/subject, web image OIDC args, realm production check, .gitignore) | 2026-12-15 | 9312c25 | [261215-w6d-apply-pr-3-code-review-fixes-ci-path-fil](./quick/261215-w6d-apply-pr-3-code-review-fixes-ci-path-fil/) |
 
 ## Deferred Items
 
