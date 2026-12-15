@@ -1,5 +1,8 @@
-# Web image. Build from the REPOSITORY ROOT (the client is generated from contract/openapi.json):
-#   docker build -f web/Dockerfile -t myaward-web .
+# Web image. Build from the REPOSITORY ROOT (the client is generated from contract/openapi.json). Both build arguments
+# are REQUIRED and have no default; the build fails when either is empty or missing:
+#   docker build -f web/Dockerfile -t myaward-web \
+#     --build-arg VITE_OIDC_AUTHORITY=<public issuer URL of the realm> \
+#     --build-arg VITE_OIDC_CLIENT_ID=<public client id of the web app> .
 # Static, platform-neutral, non-root nginx (web-spa-conventions Build/deploy): one origin, /api proxied to the backend,
 # no backend address in the bundle. Run-time configuration is environment only:
 #   BACKEND_URL          where nginx forwards /api/            (for example http://backend:8081)
@@ -7,7 +10,9 @@
 #   KEYCLOAK_PUBLIC_URL  origin the browser talks to for sign-in (CSP connect-src)
 #   NGINX_RESOLVER       optional DNS server(s) nginx resolves the targets with; default: the name servers in the
 #                        container's /etc/resolv.conf (docker-entrypoint.d/16-resolver.envsh)
-# The only build-time values are the PUBLIC OIDC authority and client id (baked into the bundle by design).
+# The only build-time values are the PUBLIC OIDC authority and client id (baked into the bundle by design). Both are
+# REQUIRED and have no default: a silently defaulted authority would send every user to the wrong identity provider
+# and the bundle could not be told apart from a correct build.
 
 FROM node:22.24.0-alpine3.24@sha256:c61d3350ca158f233d0089b94230c2225bbad04cf25d7c7b9f7dd1a113ff8a75 AS build
 WORKDIR /build/web
@@ -20,10 +25,15 @@ COPY web ./
 COPY contract /build/contract
 
 # Public values only; they are baked into the browser bundle. The authority is the public issuer the backend validates.
-ARG VITE_OIDC_AUTHORITY=http://localhost:8080/realms/myaward
-ARG VITE_OIDC_CLIENT_ID=myaward-ui
+# No default: the step after the ENV lines stops the build when either value is empty or missing.
+ARG VITE_OIDC_AUTHORITY
+ARG VITE_OIDC_CLIENT_ID
 ENV VITE_OIDC_AUTHORITY=$VITE_OIDC_AUTHORITY \
     VITE_OIDC_CLIENT_ID=$VITE_OIDC_CLIENT_ID
+
+# POSIX ${VAR:?message} stops with the message when VAR is unset or empty (Alpine sh).
+RUN : "${VITE_OIDC_AUTHORITY:?VITE_OIDC_AUTHORITY is required, pass it with --build-arg VITE_OIDC_AUTHORITY=<public issuer URL>}" \
+ && : "${VITE_OIDC_CLIENT_ID:?VITE_OIDC_CLIENT_ID is required, pass it with --build-arg VITE_OIDC_CLIENT_ID=<public client id>}"
 
 RUN npm run generate && npm run build
 

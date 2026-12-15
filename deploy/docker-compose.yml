@@ -130,8 +130,8 @@ services:
       dockerfile: web/Dockerfile
       args:
         # Public values baked into the bundle (never a secret). The authority is the public issuer the backend validates.
-        VITE_OIDC_AUTHORITY: ${VITE_OIDC_AUTHORITY:-http://localhost:8080/realms/myaward}
-        VITE_OIDC_CLIENT_ID: ${VITE_OIDC_CLIENT_ID:-myaward-ui}
+        VITE_OIDC_AUTHORITY: ${VITE_OIDC_AUTHORITY:?set VITE_OIDC_AUTHORITY}
+        VITE_OIDC_CLIENT_ID: ${VITE_OIDC_CLIENT_ID:?set VITE_OIDC_CLIENT_ID}
     image: myaward-web:local
     environment:
       # Run-time proxy targets, substituted into the nginx template at container start.
