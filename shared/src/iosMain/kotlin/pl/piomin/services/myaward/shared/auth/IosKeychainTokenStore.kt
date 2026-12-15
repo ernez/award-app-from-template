@@ -25,6 +25,8 @@ import platform.Foundation.create
 import platform.Security.SecItemAdd
 import platform.Security.SecItemCopyMatching
 import platform.Security.SecItemDelete
+import platform.Security.SecItemUpdate
+import platform.Security.errSecDuplicateItem
 import platform.Security.errSecItemNotFound
 import platform.Security.errSecSuccess
 import platform.Security.kSecAttrAccessible
@@ -43,8 +45,12 @@ import platform.Security.kSecValueData
  * accessibility `AfterFirstUnlockThisDeviceOnly` (readable by the app after the first unlock, never
  * migrated to another device or into a backup). Nothing goes to user defaults or to files.
  *
- * An entry that cannot be parsed reads as "no tokens". A Keychain error on write is raised as an
- * exception carrying only the OSStatus number, never a value.
+ * A write is update-or-add: the stored item is updated in place, and added only when none exists, so
+ * there is never a window without an item (the refresh token rotates, losing the stored copy between a
+ * delete and an add would sign the user out). An entry that cannot be parsed reads as "no tokens". A
+ * Keychain error other than "item not found" is raised, on write and on read alike (a locked device,
+ * before the first unlock, is the typical read case), instead of reading as no tokens, so the stored
+ * session is not dropped; the exception carries only the OSStatus number, never a value.
  *
  * Compiled and run only on macOS (the CI job); not compiled to a runnable binary or run on the
  * Windows development machine.
@@ -69,14 +75,12 @@ class IosKeychainTokenStore(
     override suspend fun save(tokens: Tokens) {
         mutex.withLock {
             val bytes = TokensJson.encode(tokens).encodeToByteArray()
-            deleteItem()
-            val status =
-                withQuery { query, retained ->
-                    retained += CFBridgingRetain(bytes.toNSData())
-                    CFDictionaryAddValue(query, kSecValueData, retained.last())
-                    CFDictionaryAddValue(query, kSecAttrAccessible, kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly)
-                    SecItemAdd(query, null)
-                }
+            var status = updateItem(bytes)
+            if (status == errSecItemNotFound) {
+                status = addItem(bytes)
+                // Another writer added the item between the update and the add: update it, once.
+                if (status == errSecDuplicateItem) status = updateItem(bytes)
+            }
             check(status == errSecSuccess) { "Keychain write failed with status $status" }
         }
     }
@@ -99,9 +103,33 @@ class IosKeychainTokenStore(
             when (status) {
                 errSecSuccess -> CFBridgingRelease(result.value) as? NSData
                 errSecItemNotFound -> null
-                else -> null
+                else -> error("Keychain read failed with status $status")
             }
         }
+
+    private fun addItem(bytes: ByteArray): Int =
+        withQuery { query, retained ->
+            retained += CFBridgingRetain(bytes.toNSData())
+            CFDictionaryAddValue(query, kSecValueData, retained.last())
+            CFDictionaryAddValue(query, kSecAttrAccessible, kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly)
+            SecItemAdd(query, null)
+        }
+
+    /** Updates value and accessibility of the existing item (an item of an older build gets the attribute too). */
+    private fun updateItem(bytes: ByteArray): Int {
+        val retained = mutableListOf<kotlinx.cinterop.COpaquePointer?>()
+        // Null callbacks, as in withQuery: the value is kept alive in [retained] and released below.
+        val attributes = CFDictionaryCreateMutable(null, 0, null, null)
+        try {
+            retained += CFBridgingRetain(bytes.toNSData())
+            CFDictionaryAddValue(attributes, kSecValueData, retained.last())
+            CFDictionaryAddValue(attributes, kSecAttrAccessible, kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly)
+            return withQuery { query, _ -> SecItemUpdate(query, attributes) }
+        } finally {
+            retained.forEach { if (it != null) CFRelease(it) }
+            CFRelease(attributes)
+        }
+    }
 
     private fun deleteItem() {
         withQuery { query, _ -> SecItemDelete(query) }
