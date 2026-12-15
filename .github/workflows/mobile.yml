@@ -4,6 +4,8 @@
 #     :shared:jvmTest :shared:koverVerify :androidApp-customer:assembleDebug :androidApp-shopper:assembleDebug \
 #     :androidApp-customer:lintDebug :androidApp-shopper:lintDebug
 # The iOS Gradle check runs in ios.yml on macOS.
+# Trigger paths include deploy/keycloak/** and deploy/scripts/**: the shared jvm tests AppIdentityRealmTest,
+# CustomerAppConfigTest and ShopperAppConfigTest read the Keycloak realm file.
 name: mobile
 
 on:
@@ -18,6 +20,8 @@ on:
       - 'gradle.properties'
       - 'gradlew'
       - 'contract/**'
+      - 'deploy/keycloak/**'
+      - 'deploy/scripts/**'
       - '.github/workflows/mobile.yml'
   pull_request:
     paths:
@@ -29,6 +33,8 @@ on:
       - 'gradle.properties'
       - 'gradlew'
       - 'contract/**'
+      - 'deploy/keycloak/**'
+      - 'deploy/scripts/**'
       - '.github/workflows/mobile.yml'
   workflow_dispatch:
 

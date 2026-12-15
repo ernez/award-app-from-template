@@ -3,6 +3,8 @@
 # Xcode host projects, xcodebuild, iOS sign-in and scanning are tracked in docs/PILOT-READINESS.md.
 # The first runs on a macOS runner may need fix-forward changes (Xcode selection, simulator availability, Kotlin/Native
 # downloads); docs/CI.md records the limits. macOS minutes are billed at a higher rate than Linux minutes.
+# Trigger paths are the same as mobile.yml, including deploy/keycloak/** and deploy/scripts/** (the shared tests read
+# the Keycloak realm file).
 name: ios
 
 on:
@@ -17,6 +19,8 @@ on:
       - 'gradle.properties'
       - 'gradlew'
       - 'contract/**'
+      - 'deploy/keycloak/**'
+      - 'deploy/scripts/**'
       - '.github/workflows/ios.yml'
   pull_request:
     paths:
@@ -28,6 +32,8 @@ on:
       - 'gradle.properties'
       - 'gradlew'
       - 'contract/**'
+      - 'deploy/keycloak/**'
+      - 'deploy/scripts/**'
       - '.github/workflows/ios.yml'
   workflow_dispatch:
 

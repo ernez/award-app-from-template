@@ -1,5 +1,7 @@
 # Backend: Maven verify (unit and integration tests on Testcontainers PostgreSQL, JaCoCo 80 percent gate).
 # Local equivalent: cd backend && ./mvnw -B verify   (Docker running). See docs/CI.md.
+# Trigger paths include deploy/keycloak/** and deploy/scripts/**: the real-Keycloak integration tests mount the realm
+# file (KeycloakContainerConfig), and deploy/scripts/ci-jacoco.test.mjs reads this workflow file.
 name: backend
 
 on:
@@ -8,11 +10,15 @@ on:
     paths:
       - 'backend/**'
       - 'contract/**'
+      - 'deploy/keycloak/**'
+      - 'deploy/scripts/**'
       - '.github/workflows/backend.yml'
   pull_request:
     paths:
       - 'backend/**'
       - 'contract/**'
+      - 'deploy/keycloak/**'
+      - 'deploy/scripts/**'
       - '.github/workflows/backend.yml'
   workflow_dispatch:
 
