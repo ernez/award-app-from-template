@@ -4,22 +4,26 @@ Template for a product with a Spring Boot backend, a React/TypeScript web SPA, a
 
 ## Project coordinates (fill in when creating a product from this template)
 
-- Product name: `<product>` (also the Maven artifact name and the app display name)
-- Group ID / base package: `pl.piomin.services` (template default; change it here, once)
-- Realm / OIDC clients: `<realm>`, `<realm>-ui` (web), `<realm>-mobile` (mobile)
-- CI system: `<GitHub Actions | CircleCI | GitLab CI>` (iOS builds need macOS runners)
-- Deployment target (per component; see `deploy-portability`): backend `<Railway | Kubernetes/OpenShift | other>`, database `<Neon | Railway Postgres | other PostgreSQL>`, web SPA `<Vercel | nginx image on the backend host | other>`, auth `<Keycloak container | managed OIDC>`, deploy trigger `<host Git integration | CI deploy job>`
-- Kotlin client generator: `<OpenAPI Generator kotlin multiplatform | other>`
+- Product name: `myaward` (display name "My Award"; also the Maven artifact name)
+- Group ID / base package: `pl.piomin.services` (template default, kept; backend package `pl.piomin.services.myaward`)
+- Realm / OIDC clients: realm `myaward`; public clients `myaward-ui` (web, Admin and Company), `myaward-customer` and `myaward-shopper` (mobile, PKCE S256, one per app); service-account client `myaward-backend` (Keycloak admin API only); API audience `myaward-api`. Realm roles `admin`, `company`, `shopper`, `customer`.
+- CI system: GitHub Actions (iOS builds run on macOS runners)
+- Deployment target (per component; see `deploy-portability`): undecided (D-14). Phase 1 runs on the local Docker Compose stack only (`deploy/docker-compose.yml`: PostgreSQL 18, Keycloak 26.8.2); CI builds images without deploying. Hosts are chosen before the pilot (`docs/PILOT-READINESS.md`).
+- Kotlin client generator: OpenAPI Generator 7.28.0, generator `kotlin`, library `multiplatform`
 - Backend contract generator: `OpenAPI Generator Maven plugin 7.28.0`, generator `spring`, spec-first (`interfaceOnly`)
-- Coverage thresholds: backend `<n>%`, shared KMP `<n>%`, web `<n>%`
+- Coverage thresholds: backend 80%, shared KMP 70%, web 70%
 
 ## Repository layout (monorepo)
 
 ```
 backend/          Spring Boot 4.x / Java 21+ (Maven)            -> spring-* skills, spring-boot-engineer
 web/              React + TypeScript SPA (Vite)                 -> web-* skills, web-spa-engineer
-shared/ composeApp/ androidApp/ iosApp/   Kotlin Multiplatform  -> kmp-* skills, kmp-engineer
+shared/            Kotlin Multiplatform library: generated API client, auth, `QrScanner`  -> kmp-* skills, kmp-engineer
+composeApp-customer/ composeApp-shopper/   Compose UI of the two mobile apps (Customer app, Shopper app)
+androidApp-customer/ androidApp-shopper/   Android application modules, one per app (application id and OIDC redirect scheme `pl.piomin.services.myaward.customer` / `.shopper`)
+iosApp-customer/   iosApp-shopper/           Xcode projects, one per app (built only on macOS CI)
 contract/openapi.json   OpenAPI contract: hand-written source of truth (spec-first), consumed by the backend and every client
+docs/             project documents: `PILOT-READINESS.md`, `receipt-discovery/` (capture checklist, decoding procedure, receipt format and go/no-go record)
 deploy/           shared deployment files: Keycloak realm, local Compose stack, and Kubernetes/OpenShift overlays only if that is the target
                   (platform files such as backend/railway.toml, web/vercel.json sit next to the component they configure)
 .claude/          agents and skills (this harness)
@@ -31,7 +35,7 @@ deploy/           shared deployment files: Keycloak realm, local Compose stack, 
 | Files touched | Skills to load | Implementer / reviewer agent |
 |---------------|----------------|------------------------------|
 | `backend/**`, `*.java`, `pom.xml`, `db/migration` | `spring-conventions` (always), `spring-boot` refs, `jpa-patterns`, `spring-testing-patterns`, `spring-logging-patterns`, `java-modern` | `spring-boot-engineer` / `spring-code-reviewer` |
-| `shared/**`, `composeApp/**`, `androidApp/**`, `iosApp/**`, `*.kt`, `*.kts`, `libs.versions.toml` | `kmp-conventions` (always), `kmp-testing-patterns` | `kmp-engineer` / `kmp-code-reviewer` |
+| `shared/**`, `composeApp-customer/**`, `composeApp-shopper/**`, `androidApp-customer/**`, `androidApp-shopper/**`, `iosApp-customer/**`, `iosApp-shopper/**`, `*.kt`, `*.kts`, `libs.versions.toml` | `kmp-conventions` (always), `kmp-testing-patterns` | `kmp-engineer` / `kmp-code-reviewer` |
 | `web/**`, `*.ts`, `*.tsx`, `package.json` | `web-spa-conventions` (always) | `web-spa-engineer` / `web-code-reviewer` |
 | `contract/**`, DTOs, error codes, Keycloak realm, any client calling the API | `api-contract-sync` (+ `spring-boot` `references/ui-contract.md` on the server side) | the engineer of each side |
 | `deploy/**`, Dockerfiles, CI, Compose, hosting config, env vars, managed database | `deploy-portability` (+ its adapter for the target; `spring-boot` `references/cloud.md` only for Kubernetes/OpenShift) | `devops-engineer`, `docker-expert`; `kubernetes-specialist` only for a Kubernetes/OpenShift target |

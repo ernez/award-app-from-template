@@ -1,9 +1,46 @@
 # IntelliJ IDEA
 /.idea/
 
-/.gitignore
-/award-app.iml
-/awsToolkit.xml
-/misc.xml
-/modules.xml
-/vcs.xml
+# Secrets and local environment (never committed; deploy/.env.example is the public template)
+.env
+deploy/.env
+google-services.json
+GoogleService-Info.plist
+*.jks
+*.keystore
+*.p8
+
+# Build output and tooling (no trailing slash so the patterns also match paths that do not exist yet)
+**/target
+**/build
+.gradle
+.kotlin
+local.properties
+**/node_modules
+web/dist
+web/coverage
+web/src/api/generated
+web/playwright-report
+web/test-results
+
+# Receipt material (D-09: decoded payloads and metadata only, no receipt images in git)
+docs/receipt-discovery/raw
+backend/src/test/resources/receipt-fixtures/**/*.png
+backend/src/test/resources/receipt-fixtures/**/*.jpg
+backend/src/test/resources/receipt-fixtures/**/*.jpeg
+backend/src/test/resources/receipt-fixtures/**/*.heic
+backend/src/test/resources/receipt-fixtures/**/*.webp
+backend/src/test/resources/receipt-fixtures/**/*.gif
+backend/src/test/resources/receipt-fixtures/**/*.pdf
+# Receipt photos and scans never enter git, whatever the folder is called (secret scan rule forbidden-file enforces it too)
+docs/recepit-samples/
+docs/receipt-samples/
+docs/**/*.png
+docs/**/*.jpg
+docs/**/*.jpeg
+docs/**/*.heic
+docs/**/*.webp
+docs/**/*.gif
+docs/**/*.pdf
+**/receipt-samples/
+**/recepit-samples/

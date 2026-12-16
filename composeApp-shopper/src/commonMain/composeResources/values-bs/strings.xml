@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Ekran za test skenera (privremen, plan 01-10): čita QR kod računa i prikazuje sirovi sadržaj. -->
+    <string name="scanner_test_entry">Test skenera</string>
+    <string name="scanner_test_heading">Test skenera</string>
+    <string name="scanner_test_back">Nazad</string>
+    <string name="scanner_test_hint">Usmjerite kameru na QR kod. Ovaj ekran je privremen i služi samo za testiranje.</string>
+    <string name="scanner_test_waiting">Čeka se QR kod</string>
+    <string name="scanner_test_payload_label">Pročitani sadržaj</string>
+    <string name="scanner_test_format_label">Format</string>
+    <string name="scanner_test_count_label">Skeniranja</string>
+    <string name="scanner_test_copy">Kopiraj sadržaj</string>
+    <string name="scanner_test_clear">Očisti</string>
+    <string name="scanner_test_permission_heading">Potreban je pristup kameri</string>
+    <string name="scanner_test_permission_explanation">Kamera se koristi samo za čitanje QR koda na računu. Ništa se ne snima niti šalje. Ako se zahtjev ne pojavi, dozvolite kameru za ovu aplikaciju u postavkama sistema.</string>
+    <string name="scanner_test_permission_grant">Dozvoli pristup kameri</string>
+    <string name="scanner_test_error_failed">Skener je imao problem. Pokušajte ponovo.</string>
+</resources>

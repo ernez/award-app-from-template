@@ -121,14 +121,15 @@ The UI generates TypeScript types and Zod validation from the same spec.
 
 Local spike on Boot 4.2.0 with OpenAPI Generator 7.28.0 (`spring` generator, options above): the output compiled, 5 MockMvc tests passed (positive and negative bean validation), and renaming an operationId broke the build as intended.
 
-### Not verified by the spike
+### Verified in the first backend phase (plan 01-01)
 
-Unverified; verify in the first backend phase and record the result here:
+The gaps the spike left open were checked on Boot 4.2.0 with OpenAPI Generator 7.28.0 (see the evidence in the phase 1 plan 01-01 summary):
 
-- RFC 9457 Problem Details mapping of validation errors: the `ApiExceptionHandler` turning generated bean validation failures into `errors[{field, code, message}]` with the fixed codes of section 3.
-- Spring Security with the generated interfaces.
-- Spring Modulith with the generated packages.
-- A full-size spec (PagedModel, Reference and Problem Details schemas), including how `page`, `size` and `sort` reach the service as a `Pageable`.
+- **Problem Details mapping of validation errors: works**, with an `ApiExceptionHandler` that covers three exception types. A request body violation arrives as `MethodArgumentNotValidException`; a query-parameter violation arrives as `jakarta.validation.ConstraintViolationException` (the generated interface carries `@Validated`, so the AOP validation proxy wins and `HandlerMethodValidationException` never occurs); a non-numeric parameter arrives as `MethodArgumentTypeMismatchException`. All three become 400 `application/problem+json` with `errors[{field, code, message}]`, never 500. The generated `@Size(min=1)` on a required text means an empty value must be mapped to `required` by checking the rejected value.
+- **Spring Security on generated interfaces: works.** Role matchers, 401 and 403 hold on controllers that implement generated interfaces. Spring Security 7 adds a `FACTOR_BEARER` authority to every bearer token (filter on the `ROLE_` prefix when asserting authorities), and a catch-all `@ExceptionHandler(Exception.class)` would turn an `AccessDeniedException` raised inside a controller into a 500, so the handler rethrows `AccessDeniedException` and `AuthenticationException`.
+- **Spring Modulith with generated packages: works only if the module that holds the generated packages is `OPEN`** (`@ApplicationModule(type = OPEN)` on the `shared` package). Without it `ApplicationModules.verify()` fails with "Module 'identity' depends on non-exposed type ...shared.api.MeApi". Modulith 2.2.0 runs on Boot 4.2.0 (`starter-core` and `starter-test`).
+- **Full-size spec (PagedModel, Reference, Problem, FieldError): works.** It generates, compiles and round-trips. `page`, `size` and `sort` arrive as plain typed arguments from which a `Pageable` is built; a single `sort=label,asc` arrives as the two elements `["label","asc"]` and the repeated form `sort=label,asc&sort=id,desc` as `["label,asc","id,desc"]`, so a controller must accept both.
+- **`generateSupportingFiles`** works as a plugin parameter (not a `configOptions` entry); the generated tree holds only the `XxxApi` interfaces and the DTOs. The spec-validation goal `validate` exists in 7.28.0 and is bound to phase `validate`.
 
 ## 3. Errors
 
@@ -220,6 +221,8 @@ The spec declares each filter and `page`, `size`, `sort` as separate typed query
 - **Tests:** none → A, A → B and A → none, unknown id (400 `not-found`) and delete in use (409 `in-use`), in integration tests against the real database.
 
 ## 7. Security and Keycloak
+
+> **Project override (this product):** the roles are the four realm roles `admin`, `company`, `shopper`, `customer` (not the viewer/editor pair below), the realm file is `deploy/keycloak/myaward-realm.json` (not `deploy/base/realm.json`), the clients are `myaward-ui`, `myaward-customer`, `myaward-shopper` and the service-account client `myaward-backend`, and the ports are Keycloak 8080 and API 8081. The backend secret is not in the realm file; it is set after import by `deploy/scripts/set-backend-secret.mjs`. Where the text below differs, this note wins.
 
 The UI logs in against a Keycloak realm with Authorization Code + PKCE, and its setup (`crud-ui-init`) expects this shape. For realm `<realm>`:
 

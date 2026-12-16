@@ -1,0 +1,152 @@
+# Local development stack only (deploy-portability rule 10). Not a deployment artifact.
+# Every value comes from the environment; copy deploy/.env.example to deploy/.env
+# (git-ignored) and run:  docker compose --env-file deploy/.env -f deploy/docker-compose.yml up -d --wait
+# Keycloak has no named volume on purpose: every `up` imports a fresh realm.
+# Every published port is bound to 127.0.0.1: the stack runs start-dev Keycloak and public default credentials, so it must
+# not be reachable from the network (review WR-04). Containers still reach each other over the Compose network.
+services:
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?set POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+    ports:
+      - "127.0.0.1:5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.2
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KC_BOOTSTRAP_ADMIN_USERNAME:?set KC_BOOTSTRAP_ADMIN_USERNAME}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KC_BOOTSTRAP_ADMIN_PASSWORD:?set KC_BOOTSTRAP_ADMIN_PASSWORD}
+      KC_HEALTH_ENABLED: "true"
+      # Not read by the realm import (the realm file has no secret). Required so `up` fails fast when it is unset;
+      # the value is applied after import by deploy/scripts/set-backend-secret.mjs.
+      MYAWARD_BACKEND_CLIENT_SECRET: ${MYAWARD_BACKEND_CLIENT_SECRET:?set MYAWARD_BACKEND_CLIENT_SECRET}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-unset}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-unset}
+    volumes:
+      - ./keycloak/myaward-realm.json:/opt/keycloak/data/import/myaward-realm.json:ro
+    ports:
+      - "127.0.0.1:8080:8080"
+      - "127.0.0.1:9000:9000"
+    healthcheck:
+      # The image has no curl: use bash's /dev/tcp to call the management port.
+      test:
+        - "CMD-SHELL"
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/9000 &&
+          printf 'GET /health/ready HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 &&
+          grep -q '"status": *"UP"' <&3
+      interval: 5s
+      timeout: 5s
+      retries: 40
+      start_period: 20s
+
+  # ---- app profile: the packaged backend (and web) beside the base stack ------------------------------------
+  # docker compose --env-file deploy/.env -f deploy/docker-compose.yml --profile app up -d --build --wait
+  # The base services above are unchanged and start without the profile.
+
+  # One-shot: the realm file carries no backend secret, so it is applied through the admin API before the backend
+  # starts (its bootstrap users are created with that service account). Exits 0 when done.
+  keycloak-init:
+    profiles: ["app"]
+    image: node:22.24.0-alpine3.24@sha256:c61d3350ca158f233d0089b94230c2225bbad04cf25d7c7b9f7dd1a113ff8a75
+    user: node
+    restart: "no"
+    command: ["node", "/scripts/set-backend-secret.mjs"]
+    environment:
+      KEYCLOAK_BASE_URL: http://keycloak:8080
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KC_BOOTSTRAP_ADMIN_USERNAME:?set KC_BOOTSTRAP_ADMIN_USERNAME}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KC_BOOTSTRAP_ADMIN_PASSWORD:?set KC_BOOTSTRAP_ADMIN_PASSWORD}
+      MYAWARD_BACKEND_CLIENT_SECRET: ${MYAWARD_BACKEND_CLIENT_SECRET:?set MYAWARD_BACKEND_CLIENT_SECRET}
+    volumes:
+      - ./scripts/set-backend-secret.mjs:/scripts/set-backend-secret.mjs:ro
+    depends_on:
+      keycloak:
+        condition: service_healthy
+
+  backend:
+    profiles: ["app"]
+    build:
+      # Repository root: the build reads the hand-written contract/openapi.json (spec-first).
+      context: ..
+      dockerfile: backend/Dockerfile
+    image: myaward-backend:local
+    environment:
+      PORT: "8081"
+      DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:?set POSTGRES_DB}
+      DB_USERNAME: ${POSTGRES_USER:?set POSTGRES_USER}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      # Public issuer, identical for web, mobile and API (the token `iss` the browser and devices see).
+      OIDC_ISSUER: http://localhost:8080/realms/myaward
+      # Key set fetched over the container network (research Pitfall 4): the issuer host is not reachable from here.
+      JWK_SET_URI: http://keycloak:8080/realms/myaward/protocol/openid-connect/certs
+      KEYCLOAK_ADMIN_URL: http://keycloak:8080
+      KEYCLOAK_ADMIN_CLIENT_SECRET: ${MYAWARD_BACKEND_CLIENT_SECRET:?set MYAWARD_BACKEND_CLIENT_SECRET}
+      MYAWARD_BOOTSTRAP_ENABLED: ${MYAWARD_BOOTSTRAP_ENABLED:-false}
+      MYAWARD_BOOTSTRAP_ADMIN_EMAIL: ${MYAWARD_BOOTSTRAP_ADMIN_EMAIL:-}
+      MYAWARD_BOOTSTRAP_ADMIN_PASSWORD: ${MYAWARD_BOOTSTRAP_ADMIN_PASSWORD:-}
+      MYAWARD_BOOTSTRAP_COMPANY_EMAIL: ${MYAWARD_BOOTSTRAP_COMPANY_EMAIL:-}
+      MYAWARD_BOOTSTRAP_COMPANY_PASSWORD: ${MYAWARD_BOOTSTRAP_COMPANY_PASSWORD:-}
+      MYAWARD_BOOTSTRAP_SHOPPER_EMAIL: ${MYAWARD_BOOTSTRAP_SHOPPER_EMAIL:-}
+      MYAWARD_BOOTSTRAP_SHOPPER_PASSWORD: ${MYAWARD_BOOTSTRAP_SHOPPER_PASSWORD:-}
+    ports:
+      - "127.0.0.1:8081:8081"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+      keycloak-init:
+        condition: service_completed_successfully
+    healthcheck:
+      # The JRE image has no curl: bash's /dev/tcp calls the readiness probe (db included). The image's /bin/sh is
+      # dash, which has no /dev/tcp, so bash is invoked explicitly.
+      test:
+        - "CMD"
+        - "bash"
+        - "-c"
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/$${PORT} &&
+          printf 'GET /actuator/health/readiness HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 &&
+          grep -q '"status":"UP"' <&3
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 40s
+
+  web:
+    profiles: ["app"]
+    build:
+      # Repository root: the client is generated from contract/openapi.json inside the build.
+      context: ..
+      dockerfile: web/Dockerfile
+      args:
+        # Public values baked into the bundle (never a secret). The authority is the public issuer the backend validates.
+        VITE_OIDC_AUTHORITY: ${VITE_OIDC_AUTHORITY:?set VITE_OIDC_AUTHORITY}
+        VITE_OIDC_CLIENT_ID: ${VITE_OIDC_CLIENT_ID:?set VITE_OIDC_CLIENT_ID}
+    image: myaward-web:local
+    environment:
+      # Run-time proxy targets, substituted into the nginx template at container start.
+      BACKEND_URL: http://backend:8081
+      KEYCLOAK_URL: http://keycloak:8080
+      # Origin the browser contacts for sign-in; allowed by the Content-Security-Policy connect-src.
+      KEYCLOAK_PUBLIC_URL: ${KEYCLOAK_PUBLIC_URL:-http://localhost:8080}
+    ports:
+      - "127.0.0.1:8082:8080"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8080/healthz"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 5s

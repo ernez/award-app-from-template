@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Scanner test screen (throwaway, plan 01-10): reads a receipt QR code and shows the raw payload. -->
+    <string name="scanner_test_entry">Scanner test</string>
+    <string name="scanner_test_heading">Scanner test</string>
+    <string name="scanner_test_back">Back</string>
+    <string name="scanner_test_hint">Point the camera at a QR code. This screen is temporary and only for testing.</string>
+    <string name="scanner_test_waiting">Waiting for a QR code</string>
+    <string name="scanner_test_payload_label">Decoded payload</string>
+    <string name="scanner_test_format_label">Format</string>
+    <string name="scanner_test_count_label">Scans</string>
+    <string name="scanner_test_copy">Copy payload</string>
+    <string name="scanner_test_clear">Clear</string>
+    <string name="scanner_test_permission_heading">Camera access is needed</string>
+    <string name="scanner_test_permission_explanation">The camera is used only to read the QR code on a receipt. Nothing is recorded or sent. If the request does not appear, allow the camera for this app in the system settings.</string>
+    <string name="scanner_test_permission_grant">Grant camera access</string>
+    <string name="scanner_test_error_failed">The scanner had a problem. Try again.</string>
+</resources>

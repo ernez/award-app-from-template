@@ -1,0 +1,25 @@
+# Read by BuildKit for `docker build -f web/Dockerfile .` (repository root as context).
+# Allow-list: only what the web build needs, nothing else leaves the machine.
+*
+!web
+!contract
+
+# Exclusions win over the allow-list (last match applies).
+**/node_modules
+web/dist
+web/coverage
+web/playwright-report
+web/test-results
+web/src/api/generated
+**/.git
+**/.idea
+**/.vscode
+**/.env
+**/.env.*
+**/*.pem
+**/*.key
+**/*.p8
+**/*.jks
+**/*.keystore
+**/google-services.json
+**/GoogleService-Info.plist
