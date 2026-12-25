@@ -8,31 +8,31 @@ updated: 2026-12-25T00:00:00Z
 
 # Phase 1 acceptance: why the phase is not closed
 
-All 16 plans are executed and committed, and every check that can run on the Windows development machine passes (backend, shared, web, Android debug builds, deploy and CI scripts, web e2e). Phase 1 cannot be closed yet because the four checks below need a physical phone, an external service or real pilot data. None of them is a code defect. Details and evidence are in `01-VERIFICATION.md` (section "Human verification required") and `docs/receipt-discovery/GO-NO-GO.md`.
+All 16 plans are executed and committed, and every check that can run on the Windows development machine passes (backend, shared, web, Android debug builds, deploy and CI scripts, web e2e). Phase 1 cannot be closed yet because the four checks below need an Android emulator, a physical phone, an external service or real pilot data. None of them is a code defect. Details and evidence are in `01-VERIFICATION.md` (section "Human verification required") and `docs/receipt-discovery/GO-NO-GO.md`.
 
 Do not mark these passed from a build or a unit test. Each one needs the observation written under "expected".
 
 ## Current Test
 
 number: 1
-name: Mobile sign-in and role refusal on a physical Android phone
+name: Mobile sign-in and role refusal on an Android emulator
 expected: |
   See test 1 below.
-awaiting: a physical Android phone with USB debugging
+awaiting: the checks in UAT/uat-1-mobile-sign-in-on-emulator.md, run on an Android emulator
 
 ## Tests
 
-### 1. Mobile sign-in and role refusal on a physical Android phone (both apps)
-expected: Install both debug APKs built with `OIDC_ISSUER` and `API_BASE_URL` set, with `adb reverse` for ports 8080 and 8081. In the Shopper app a shopper signs in and sees own name and role; a customer account is refused. In the Customer app a customer signs in and sees own name and role; a shopper account is refused. Sign out works, and the session is restored after the app is killed. Record the device model and Android version. (Roadmap success criterion 1; requirement AUTH-01, which was re-opened for this reason.)
+### 1. Mobile sign-in and role refusal on an Android emulator (both apps)
+expected: Follow `UAT/uat-1-mobile-sign-in-on-emulator.md` (an emulator is enough for this test; decided 2026-12-25). Install both debug APKs built with `OIDC_ISSUER` and `API_BASE_URL` set, with `adb reverse` for ports 8080 and 8081. In the Shopper app a shopper signs in and sees own name and role; a customer account is refused. In the Customer app a customer signs in and sees own name and role; a shopper account is refused. Sign out works, and the session is restored after the app is killed. Record the emulator name, Android version and system image. (Roadmap success criterion 1; requirement AUTH-01, which was re-opened for this reason.)
 result: blocked
-blocked_by: physical-device
-reason: No Android phone has been attached. Mobile sign-in is covered only by JVM tests with fakes and MockEngine, and the APKs only build and lint.
+blocked_by: server
+reason: Not run yet. It needs the local backend, Keycloak and PostgreSQL running and an Android Virtual Device. Mobile sign-in is covered only by JVM tests with fakes and MockEngine, and the APKs only build and lint.
 
 ### 2. KScan decodes real receipts from thermal paper (decision D-11)
-expected: In the Shopper app's scanner test screen on the same phone, scan each real receipt from paper (varied light, creased paper) and record the result per receipt. If KScan fails reliably, build the CameraX plus ML Kit fallback behind the `QrScanner` interface. (Roadmap success criterion 3, second half.)
+expected: In the Shopper app's scanner test screen on a physical Android phone, scan each real receipt from paper (varied light, creased paper) and record the result per receipt. If KScan fails reliably, build the CameraX plus ML Kit fallback behind the `QrScanner` interface. (Roadmap success criterion 3, second half.)
 result: blocked
 blocked_by: physical-device
-reason: Same phone as test 1. The three fixtures were decoded offline with zxing-cpp from photos, not by KScan on a device.
+reason: Needs a physical phone with a camera and real thermal-paper receipts; an emulator cannot judge thermal paper, so test 1 does not cover it. The three fixtures were decoded offline with zxing-cpp from photos, not by KScan on a device.
 
 ### 3. Google sign-in on web and in both mobile apps
 expected: With `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` set in the developer's own `deploy/.env`, Keycloak restarted and `MYAWARD_BOOTSTRAP_ENABLED=true` set, pressing Google on the web app and in both mobile apps creates a Google customer account and signs it in. Also check the same-email linking case. (Roadmap success criterion 1; requirement AUTH-01.)
