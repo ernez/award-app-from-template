@@ -5,6 +5,8 @@
 #     node --test "deploy/scripts/*.test.mjs" ".github/scripts/*.test.mjs" \
 #       docs/receipt-discovery/tools/receipt-intake.test.mjs web/scripts/dependency-review.test.mjs
 # The quoted glob form is required: the directory form of node --test fails on Node 22 (docs/CI.md).
+# This job installs only Node, so it runs no test that spawns Maven: receipt-intake.e2e.test.mjs and results-docs.test.mjs
+# (both run ./mvnw) are left to local runs, see docs/receipt-discovery/README.md.
 name: tooling
 
 on:
