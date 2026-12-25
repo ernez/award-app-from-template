@@ -32,7 +32,9 @@ function realGateReport() {
     const r = spawnSync('bash', ['-c',
       `cd backend && ./mvnw -B test -Dtest=ReceiptCorpusGateTest -Dreceipt.corpus.gate=true -Dreceipt.corpus.report="${slash(out)}" -Djacoco.skip=true`],
     { cwd: REPO, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, timeout: 600_000 });
-    assert.equal(r.status, 0, `the gate run for the committed corpus failed:\n${(r.stdout || '').slice(-3000)}${(r.stderr || '').slice(-1000)}`);
+    // The gate test fails on purpose while the corpus is INVALID or NO-GO, so Maven's exit status is not the signal:
+    // the report file is. Without a report the run itself failed (compile error, timeout, missing JDK).
+    assert.ok(existsSync(out), `the gate run for the committed corpus wrote no report (exit ${r.status}):\n${(r.stdout || '').slice(-3000)}${(r.stderr || '').slice(-1000)}`);
     gateReport = mustRead(out, 'the gate did not write its report');
   }
   return gateReport;
