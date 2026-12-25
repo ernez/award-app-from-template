@@ -8,25 +8,25 @@ updated: 2026-12-25T00:00:00Z
 
 # Phase 1 acceptance: why the phase is not closed
 
-All 16 plans are executed and committed, and every check that can run on the Windows development machine passes (backend, shared, web, Android debug builds, deploy and CI scripts, web e2e). Phase 1 cannot be closed yet because the four checks below need an Android emulator, a physical phone, an external service or real pilot data. None of them is a code defect. Details and evidence are in `01-VERIFICATION.md` (section "Human verification required") and `docs/receipt-discovery/GO-NO-GO.md`.
+All 16 plans are executed and committed, and every check that can run on the Windows development machine passes (backend, shared, web, Android debug builds, deploy and CI scripts, web e2e). Phase 1 cannot be closed yet because four of the five checks below are still blocked: they need a physical phone, an external service or real pilot data (test 1, on an emulator, passed on 2026-12-25). None of them is a code defect. Details and evidence are in `01-VERIFICATION.md` (section "Human verification required") and `docs/receipt-discovery/GO-NO-GO.md`.
 
 Do not mark these passed from a build or a unit test. Each one needs the observation written under "expected".
 
 ## Current Test
 
-number: 1
-name: Mobile sign-in and role refusal on an Android emulator
+number: 2
+name: KScan decodes real receipts from thermal paper (decision D-11)
 expected: |
-  See test 1 below.
-awaiting: the checks in UAT/uat-1-mobile-sign-in-on-emulator.md, run on an Android emulator
+  See test 2 below.
+awaiting: a physical Android phone with a camera and real receipts
 
 ## Tests
 
 ### 1. Mobile sign-in and role refusal on an Android emulator (both apps)
 expected: Follow `UAT/uat-1-mobile-sign-in-on-emulator.md` (an emulator is enough for this test; decided 2026-12-25). Install both debug APKs built with `OIDC_ISSUER` and `API_BASE_URL` set, with `adb reverse` for ports 8080 and 8081. In the Shopper app a shopper signs in and sees own name and role; a customer account is refused. In the Customer app a customer signs in and sees own name and role; a shopper account is refused. Sign out works, and the session is restored after the app is killed. Record the emulator name, Android version and system image. (Roadmap success criterion 1; requirement AUTH-01, which was re-opened for this reason.)
-result: blocked
-blocked_by: server
-reason: Not run yet. It needs the local backend, Keycloak and PostgreSQL running and an Android Virtual Device. Mobile sign-in is covered only by JVM tests with fakes and MockEngine, and the APKs only build and lint.
+result: pass
+evidence: Run 2026-12-25 by Claude (driven with adb, screenshots read and judged one by one). Emulator `Pixel_8` (Pixel 8 AVD), Android 17 (API 37), system image `system-images;android-37.2;google_apis_playstore_ps16k;x86_64`, Chrome Custom Tabs. Stack: packaged backend (Compose `app` profile, throwaway env outside the repo, bootstrap enabled), Keycloak 26.8.2, PostgreSQL 18; apps built with `OIDC_ISSUER=http://localhost:8080/realms/myaward`, `API_BASE_URL=http://localhost:8081`, ports reversed with `adb reverse`. Check 1 PASS (Shopper app: bootstrap shopper shows name "Bootstrap Shopper", role Shopper). Check 2 PASS (Shopper app: bootstrap admin, bootstrap company and a newly registered customer each got "This account cannot use this app / This app is for Shoppers." with a "Use another account" button; no profile data, no crash; the button leads to a fresh Keycloak login). Check 3 PASS (Customer app: the registered customer shows name "Uat Customer", role Customer). Check 4 PASS (Customer app: bootstrap shopper got "This app is for Customers." with "Use another account"). Check 5 PASS (Sign out in both apps returned to the signed-out screen; signing in again showed the Keycloak credentials form). Check 6 PASS (force-stop and reopen restored the profile without credentials, both apps). Check 7 PASS (backend container stopped, app force-stopped and reopened: "Could not reach the server. Check your connection and try again." with "Try again", still signed in; backend restarted, "Try again" showed the profile again, both apps). No FATAL EXCEPTION in logcat during the run.
+notes: The refusal screen wording differs from the checklist text ("not available" / "sign-out button"): the app says "This account cannot use this app" and the button is "Use another account"; it ends the session, so it serves as the sign-out. Not covered: Google sign-in (test 3), thermal-paper scanning (test 2), iOS. The first emulator boot restored a stale quick-boot snapshot whose system server died (adb showed `Can't find service: package`); a cold boot with `-no-snapshot` fixed it. That is an emulator quirk, not an app defect.
 
 ### 2. KScan decodes real receipts from thermal paper (decision D-11)
 expected: In the Shopper app's scanner test screen on a physical Android phone, scan each real receipt from paper (varied light, creased paper) and record the result per receipt. If KScan fails reliably, build the CameraX plus ML Kit fallback behind the `QrScanner` interface. (Roadmap success criterion 3, second half.)
@@ -55,11 +55,11 @@ reason: Pilot-company access has not been arranged. The corpus has 3 receipts (2
 ## Summary
 
 total: 5
-passed: 0
+passed: 1
 issues: 0
 pending: 0
 skipped: 0
-blocked: 5
+blocked: 4
 
 ## Gaps
 

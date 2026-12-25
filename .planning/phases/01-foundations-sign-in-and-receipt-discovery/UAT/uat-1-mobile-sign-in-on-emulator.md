@@ -1,5 +1,7 @@
 # UAT 1: mobile sign-in and role refusal on an Android emulator
 
+**Result: PASSED on 2026-12-25** (Pixel_8 AVD, Android 17, google_apis_playstore_ps16k). Evidence is in `01-UAT.md` test 1. Kept as the repeatable procedure.
+
 Resolves pending issue 1 of Phase 1 (test 1 in `01-UAT.md`; roadmap success criterion 1; requirement AUTH-01, mobile half). An emulator is acceptable for this test: it exercises the same system-browser sign-in (Custom Tabs, PKCE), token storage, API calls and role refusal as a phone.
 
 **Not covered by an emulator:** the KScan test on thermal paper (test 2 in `01-UAT.md`). That one still needs a physical phone and real receipts.
@@ -32,9 +34,9 @@ Resolves pending issue 1 of Phase 1 (test 1 in `01-UAT.md`; roadmap success crit
 | # | App | Action | Expected |
 |---|-----|--------|----------|
 | 1 | Shopper | Sign in as the bootstrap shopper | Chrome opens the Keycloak page, then the app shows the shopper's own name and role "Shopper" |
-| 2 | Shopper | Sign in as a customer (or as Admin/Company) | Refusal ("not available" screen) with a sign-out button; no profile data, no crash |
+| 2 | Shopper | Sign in as a customer (or as Admin/Company) | Refusal screen "This account cannot use this app" with a "Use another account" button (it ends the session and returns to login); no profile data, no crash |
 | 3 | Customer | Sign in as the registered customer | The app shows the customer's own name and role "Customer" |
-| 4 | Customer | Sign in as the bootstrap shopper | Refusal ("not available") with a sign-out button; no crash |
+| 4 | Customer | Sign in as the bootstrap shopper | Refusal screen "This account cannot use this app" with "Use another account"; no crash |
 | 5 | Each app | Sign out | Back at the signed-out screen; signing in again asks for credentials |
 | 6 | Each app | Sign in, then force-stop the app and reopen it | The session is restored without asking for credentials |
 | 7 | Each app | Stop the backend, then reopen the signed-in app | A network error with a retry, not a sign-out; start the backend and retry works |
