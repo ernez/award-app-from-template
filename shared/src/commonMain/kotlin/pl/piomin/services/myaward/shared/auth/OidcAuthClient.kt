@@ -29,7 +29,8 @@ import kotlin.concurrent.Volatile
  *
  * Nothing is logged: tokens, authorization codes and the redirect URL never leave this class except
  * inside [AuthOutcome.Success]. Failures map to the stable codes `network`, `invalid_response`,
- * `access_denied` and `unknown`.
+ * `access_denied` and `unknown`; a refresh that cannot read the token store returns
+ * `store_unavailable`, which the bearer layer treats like `network` (the session is kept).
  */
 class OidcAuthClient(
     private val config: AuthConfig,
@@ -55,7 +56,17 @@ class OidcAuthClient(
     override suspend fun refresh(): AuthOutcome =
         withContext(dispatcher) {
             guarded {
-                val stored = tokenStore.load()
+                // A store that cannot be read right now (a locked or briefly unavailable secure store) says
+                // nothing about the session: report it as unavailable, never as a rejected session, so the
+                // caller keeps the stored tokens and retries later instead of signing the user out.
+                val stored =
+                    try {
+                        tokenStore.load()
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (_: Exception) {
+                        return@guarded AuthOutcome.Failed(CODE_STORE_UNAVAILABLE)
+                    }
                 // Without a refresh token the session cannot continue: the user must sign in again.
                 val refreshToken = stored?.refreshToken ?: return@guarded AuthOutcome.Failed(CODE_ACCESS_DENIED)
                 val response = newClient().refreshToken(refreshToken)
@@ -152,6 +163,9 @@ class OidcAuthClient(
         const val CODE_INVALID_RESPONSE = "invalid_response"
         const val CODE_ACCESS_DENIED = "access_denied"
         const val CODE_UNKNOWN = "unknown"
+
+        // Same literal as REFRESH_FAILED_STORE_UNAVAILABLE in BearerAuth.kt, which treats it as retryable.
+        const val CODE_STORE_UNAVAILABLE = "store_unavailable"
 
         val REJECTING_ERRORS =
             setOf(

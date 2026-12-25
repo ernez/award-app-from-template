@@ -167,6 +167,19 @@ class BearerAuthTest {
     }
 
     @Test
+    fun `a refresh that could not read the token store keeps the session like a network failure`() = runTest {
+        val store = FakeTokenStore(oldTokens)
+        val auth = FakeAuthClient(refreshOutcomes = listOf(AuthOutcome.Failed("store_unavailable")))
+        val r = rig(store, auth) { respond("", HttpStatusCode.Unauthorized) }
+
+        assertFailsWith<RefreshUnavailableException> { r.client.get("$BASE_URL/api/me") }
+
+        assertEquals(oldTokens, store.load())
+        assertEquals(0, r.signedOut[0])
+        assertEquals(1, r.seen.size, "no retry without a new token")
+    }
+
+    @Test
     fun `a refresh that failed on the network does not surface as Unauthorized`() = runTest {
         val auth = FakeAuthClient(refreshOutcomes = listOf(AuthOutcome.Failed("network")))
         val r = rig(FakeTokenStore(oldTokens), auth) { respond("", HttpStatusCode.Unauthorized) }

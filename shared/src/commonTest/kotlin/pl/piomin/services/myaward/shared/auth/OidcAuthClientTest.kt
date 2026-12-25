@@ -6,6 +6,7 @@ import io.ktor.client.engine.mock.MockRequestHandleScope
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.request.HttpRequestBuilder
+import io.ktor.client.request.get
 import io.ktor.client.request.forms.FormDataContent
 import io.ktor.client.request.HttpRequestData
 import io.ktor.client.request.HttpResponseData
@@ -31,6 +32,12 @@ import org.publicvalue.multiplatform.oidc.flows.EndSessionFlow
 import org.publicvalue.multiplatform.oidc.types.AuthCodeRequest
 import org.publicvalue.multiplatform.oidc.types.remote.AccessTokenResponse
 import org.publicvalue.multiplatform.oidc.types.remote.ErrorResponse
+import pl.piomin.services.myaward.shared.api.ApiClientFactory
+import pl.piomin.services.myaward.shared.api.ApiError
+import pl.piomin.services.myaward.shared.api.ApiException
+import pl.piomin.services.myaward.shared.api.RefreshUnavailableException
+import pl.piomin.services.myaward.shared.api.installBearerAuth
+import pl.piomin.services.myaward.shared.fakes.FailingLoadTokenStore
 import pl.piomin.services.myaward.shared.fakes.FakeTokenStore
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -106,7 +113,7 @@ class OidcAuthClientTest {
 
     private fun TestScope.client(
         flows: CodeAuthFlowFactory = FakeFlows(),
-        store: FakeTokenStore = FakeTokenStore(),
+        store: TokenStore = FakeTokenStore(),
         http: HttpClient = httpClient { respond("", HttpStatusCode.NotFound) },
     ) = OidcAuthClient(config, flows, store, StandardTestDispatcher(testScheduler), http)
 
@@ -256,6 +263,86 @@ class OidcAuthClientTest {
         assertEquals(AuthOutcome.Failed("network"), client(store = stored, http = unreachable).refresh())
     }
 
+    @Test
+    fun `refresh with a token store that cannot be read is store_unavailable and touches nothing`() = runTest {
+        val store = FailingLoadTokenStore(Tokens("a", null, 1, "r")).apply { failLoads = true }
+        var requests = 0
+        val http = httpClient {
+            requests++
+            respond("", HttpStatusCode.NotFound)
+        }
+
+        val outcome = client(store = store, http = http).refresh()
+
+        // Not access_denied: an unreadable store says nothing about the session.
+        assertEquals(AuthOutcome.Failed("store_unavailable"), outcome)
+        assertEquals(0, requests, "no token request without a refresh token")
+        assertEquals(0, store.clearCalls)
+        assertEquals(0, store.saveCalls)
+        store.failLoads = false
+        assertEquals(Tokens("a", null, 1, "r"), store.load(), "the stored session is untouched")
+    }
+
+    @Test
+    fun `refresh does not swallow a cancellation thrown by the token store`() = runTest {
+        val cancelling = object : TokenStore {
+            override suspend fun load(): Tokens? = throw CancellationException("stop")
+
+            override suspend fun save(tokens: Tokens) = Unit
+
+            override suspend fun clear() = Unit
+        }
+
+        assertFailsWith<CancellationException> { client(store = cancelling).refresh() }
+    }
+
+    // ---- refresh through the bearer layer (real OidcAuthClient, real installBearerAuth) ----
+
+    private val sessionTokens = Tokens("expired-access", "id-1", 0, "refresh-1")
+
+    /** The store as the refresh sees it: unreadable (locked Keychain), while writes still reach [delegate]. */
+    private class UnreadableOnRefresh(private val delegate: FailingLoadTokenStore) : TokenStore {
+        override suspend fun load(): Tokens? = throw IllegalStateException("store unavailable")
+
+        override suspend fun save(tokens: Tokens) = delegate.save(tokens)
+
+        override suspend fun clear() = delegate.clear()
+    }
+
+    @Test
+    fun `an unreadable token store during a refresh keeps the session instead of signing out`() = runTest {
+        // The bearer layer reads the token for the request through `store`; only the refresh cannot read it.
+        val store = FailingLoadTokenStore(sessionTokens)
+        val signedOut = intArrayOf(0)
+        val apiClient = ApiClientFactory.create(BASE_URL, MockEngine { respond("", HttpStatusCode.Unauthorized) }) {
+            installBearerAuth(BASE_URL, store, client(store = UnreadableOnRefresh(store))) { signedOut[0]++ }
+        }
+
+        assertFailsWith<RefreshUnavailableException> { apiClient.get("$BASE_URL/api/me") }
+
+        assertEquals(0, signedOut[0], "the session end signal must not fire")
+        assertEquals(0, store.clearCalls, "the stored refresh token must not be deleted")
+        assertEquals(0, store.saveCalls)
+        assertEquals(sessionTokens, store.load())
+    }
+
+    @Test
+    fun `a refresh token the provider really rejects still signs out through the bearer layer`() = runTest {
+        val store = FailingLoadTokenStore(sessionTokens)
+        val signedOut = intArrayOf(0)
+        val provider = tokenServer { respond("""{"error":"invalid_grant"}""", HttpStatusCode.BadRequest, json) }
+        val apiClient = ApiClientFactory.create(BASE_URL, MockEngine { respond("", HttpStatusCode.Unauthorized) }) {
+            installBearerAuth(BASE_URL, store, client(store = store, http = provider)) { signedOut[0]++ }
+        }
+
+        val failure = assertFailsWith<ApiException> { apiClient.get("$BASE_URL/api/me") }
+
+        assertIs<ApiError.Unauthorized>(failure.error)
+        assertEquals(1, signedOut[0])
+        assertEquals(1, store.clearCalls)
+        assertNull(store.load())
+    }
+
     // ---- sign-out ----
 
     @Test
@@ -320,6 +407,10 @@ class OidcAuthClientTest {
         OidcAuthClient(config, flows, broken, StandardTestDispatcher(testScheduler)).signOut()
 
         assertNull(flows.logoutIdTokens.single())
+    }
+
+    private companion object {
+        const val BASE_URL = "http://api.test"
     }
 
     private fun tokenFailure(

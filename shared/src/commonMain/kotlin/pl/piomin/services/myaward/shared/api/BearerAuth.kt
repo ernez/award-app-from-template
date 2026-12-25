@@ -15,8 +15,16 @@ import pl.piomin.services.myaward.shared.auth.Tokens
 internal const val REFRESH_FAILED_NETWORK = "network"
 
 /**
+ * Stable failure code that [AuthClient.refresh] returns when the token store could not be read (for
+ * example a locked or briefly unavailable secure store). Says nothing about the session, so it is
+ * retryable like [REFRESH_FAILED_NETWORK].
+ */
+internal const val REFRESH_FAILED_STORE_UNAVAILABLE = "store_unavailable"
+
+/**
  * The access token was rejected (401) and the refresh could not be tried or finished because the
- * identity provider was unreachable or answered with a server error. The stored session is intact
+ * identity provider was unreachable, answered with a server error, or the token store could not be
+ * read. The stored session is intact
  * and valid as far as anyone knows, so this is a retryable failure, not a sign-out. Carries no
  * token or server text.
  */
@@ -33,7 +41,8 @@ internal class RefreshUnavailableException : RuntimeException("Token refresh una
  *   token; the refreshed tokens are saved. A second 401 is returned as is: there is no refresh loop.
  * - When the refresh fails definitively (the refresh token is rejected or missing) the store is
  *   cleared and [onSignedOut] is called once; the 401 then surfaces as [ApiError.Unauthorized]. A
- *   failure that is only the network leaves the tokens alone, since the session may still be valid,
+ *   failure that is only the network, or a token store that cannot be read right now, leaves the
+ *   tokens alone, since the session may still be valid,
  *   and the call fails with [RefreshUnavailableException] instead of a 401, so callers can tell
  *   "retry later" ([ApiMeRepository] maps it to [ApiError.Network]) from "the session is over".
  * - With no stored tokens nothing is refreshed and nothing is signed out.
@@ -66,7 +75,7 @@ fun HttpClientConfig<*>.installBearerAuth(
                             outcome.tokens.toBearer()
                         }
                         is AuthOutcome.Failed ->
-                            if (outcome.code == REFRESH_FAILED_NETWORK) {
+                            if (outcome.code == REFRESH_FAILED_NETWORK || outcome.code == REFRESH_FAILED_STORE_UNAVAILABLE) {
                                 // Not null: that would hand the original 401 to the caller, which cannot be
                                 // told apart from a rejected session and would end it.
                                 throw RefreshUnavailableException()
