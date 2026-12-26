@@ -8,7 +8,7 @@ updated: 2026-12-25T00:00:00Z
 
 # Phase 1 acceptance: why the phase is not closed
 
-All 16 plans are executed and committed, and every check that can run on the Windows development machine passes (backend, shared, web, Android debug builds, deploy and CI scripts, web e2e). Phase 1 cannot be closed yet because three of the five checks below are still blocked: they need an external service or real pilot data (test 1 passed on an emulator on 2026-12-25; test 2 passed on a physical phone on 2026-12-26, with limited evidence). None of them is a code defect. Details and evidence are in `01-VERIFICATION.md` (section "Human verification required") and `docs/receipt-discovery/GO-NO-GO.md`.
+All 16 plans are executed and committed, and every check that can run on the Windows development machine passes (backend, shared, web, Android debug builds, deploy and CI scripts, web e2e). Phase 1 cannot be closed yet because two of the five checks below are still blocked: they need an external service or real pilot data (test 1 passed on an emulator on 2026-12-25; test 2 passed on a physical phone on 2026-12-26, with limited evidence; test 4 passed on GitHub on 2026-12-26). None of them is a code defect. Details and evidence are in `01-VERIFICATION.md` (section "Human verification required") and `docs/receipt-discovery/GO-NO-GO.md`.
 
 Do not mark these passed from a build or a unit test. Each one needs the observation written under "expected".
 
@@ -42,10 +42,9 @@ reason: Needs the developer's Google OAuth client and a real Google account. The
 
 ### 4. First CI run on GitHub
 expected: Push of the branch starts only the path-matching workflows. A PR with one change under `web/` and one under `backend/` goes green. A commit that renames `getMe` in `contract/openapi.json` without adapting `MeController` turns `backend` and `contract-drift` red. The `ios` job on `macos-26` is green, or the fix-forward is recorded. (Roadmap success criterion 2; requirement FND-01.)
-result: blocked
-blocked_by: third-party
-reason: PARTLY PROVEN on GitHub (2026-12-26, PR #3, commit f42c12d). All eight workflows ran and ended green: backend, web, mobile, contract-drift, images, tooling, secret-scan and ios (macos-26). Getting there needed two fix-forwards, both committed: the backend image build failed without unzip (Maven wrapper checksum, fixed in 921f7ca) and the ios job failed because two test names contained a comma, which Kotlin/Native rejects (fixed in f42c12d); the first iOS retry was cancelled after 15 minutes waiting for a macOS runner and the second retry passed. NOT YET PROVEN: (1) the red drill on GitHub (a commit that renames getMe in the spec without adapting MeController must turn backend and contract-drift red; only the local drill was done); (2) that a push starts ONLY the path-matching workflows: a change confined to backend/Dockerfile started all eight workflows on 921f7ca, so path filtering looks absent or too wide and needs a look. The test stays blocked until these two are settled.
-evidence_ci: https://github.com/ernez/award-app-from-template/actions/runs/51981749016 (ios, attempt 2, success)
+result: pass
+evidence: Observed on GitHub 2026-12-26 (PR #3 and a throwaway draft PR #4, now closed with its branch deleted). (1) Green: all eight workflows (backend, web, mobile, contract-drift, images, tooling, secret-scan, ios on macos-26) ended green on f42c12d; getting there took two fix-forwards, both committed (921f7ca: unzip for the Maven wrapper checksum in the backend image build; f42c12d: no comma in two test names for Kotlin/Native); the first iOS retry was cancelled after 15 minutes waiting for a macOS runner, the second passed (run 51981749016). (2) Red drill: PR #4 changed one line, renaming the operationId getMe in contract/openapi.json without adapting MeController; backend, contract-drift, web (Typecheck), images (backend image build) and mobile all went red; the cause was reproduced locally: MeController is not abstract and does not override abstract method getMeRenamed(). (3) Path filtering: that one-line PR started backend, contract-drift, web, mobile, images, ios and secret-scan but NOT tooling, so only path-matching workflows start. The earlier all-eight runs on PR #3 are explained by pull_request paths matching against the whole PR diff, not the last commit.
+notes: The red drill went red in five workflows, not two, because web, mobile and images also build from the spec; that is the intended contract gate working. The ios run of PR #4 was still queued when the PR was closed and was not waited for. Keep the macOS queue in mind: it can take 15 minutes or more to get a runner.
 
 ### 5. Real pilot receipts collected and the go/no-go re-evaluated
 expected: At least 30 receipts, at least 20 of them sales, collected from the pilot company across several fiscal device vendors, shops, days and paper conditions (including copies, refunds and duplicates if available) are added as fixtures (decoded payloads only, never images). `ReceiptCorpusGateTest` then reports GO or NO-GO instead of INVALID, and `docs/receipt-discovery/GO-NO-GO.md` is updated. (Roadmap success criterion 3, first half; requirement RCPT-08, still pending.)
@@ -56,11 +55,11 @@ reason: Pilot-company access has not been arranged. The corpus has 3 receipts (2
 ## Summary
 
 total: 5
-passed: 2
+passed: 3
 issues: 0
 pending: 0
 skipped: 0
-blocked: 3
+blocked: 2
 
 ## Gaps
 
