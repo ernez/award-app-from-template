@@ -1,0 +1,22 @@
+{
+  "id": "rcpt-003",
+  "payloadRaw": "https://intgv3-01.test.taxcore.dti.rs/v/?vl=A1VFQlFBWVNFTUxIVVBSTzAGAAAABgAAAMAnCQAAAAAAAAABnQbG3%2FAAAAMxMjN%2Fg8rQQ6jkHLEGHU7RkRZDerjQoKs%2BDxEmu%2FbDgtDTG%2B0sHSd9%2B%2BT9Zkd7TzfaAMIzCvUOrOJ3h86U7a8bgu77MaavwkZ16dhF%2BzSGIt2oib%2FYhfqVXCOfrJTaJaeEcSBBdSTtqliujR%2BUeyMTG922CT00OiiFXgt6ZwD1YHbvaxbxagBWnFc%2BLi%2FAIZHX5wu%2BTT%2BMx8PrC3vrr5bRpIKPs0gSNCHSELDWqFrpwFjE17Jrlfh4obhH4%2BWlkfwCmvpHuG3a%2FUgL6Vv2tyQWONX7OTWDO1vOgtmfDOOr9FwaD%2FSteKCT%2Fd366nMIQja6OxygQiRka5GUD3bLALhsXpJ1BMBIo3ZtpApDfDN%2B66usBct%2BjBCzqAFygtEyxu%2FeMtF9Ebl%2B%2BaIn7%2B%2B4znnV03woBXMJGhvEV6mi97rGD1h3%2FftIFQcmkRMmYhxDg%2BA0JV4r%2Fpye84MGBxPMpVDJIrcluOKyG%2BU4Ry0ZIWyFFwcqin67NnOcjbMXJkJX2xCazW8UJzzIYZCYiTiw0mdTlXEbIGUmHVl7%2F2W%2B%2FG%2BrwDEezNOnzB0hpLAI4zUthr05eeeUqj7yZVk7uP637Ahw3BrtpaZK0PiZ6VTFQIbkZCLdmBwQRmmj045KE8QPKAGOG2CY5HFbANEY6HN1%2FUlXyyiiMN8DQnNu6e0E53hs0E29OvMlJmVRAeDz9091BGj5AwU%3D",
+  "redactions": [],
+  "capturedAt": "2026-12-13",
+  "vendor": "unknown (TaxCore test environment)",
+  "deviceModel": "TEST ENVIRONMENT: not a real fiscal device (verification host intgv3-01.test.taxcore.dti.rs)",
+  "softwareVersion": null,
+  "receiptType": "sale",
+  "paper": "electronic",
+  "scanner": {
+    "decoder": "zxing-cpp 3.2.2 (Python, offline from a photo; NOT a KScan device scan)",
+    "decodedOnFirstTry": true
+  },
+  "expect": {
+    "structured": false,
+    "hasTotal": false,
+    "hasUniqueId": false,
+    "total": "60.00",
+    "issuerId": null
+  }
+}

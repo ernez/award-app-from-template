@@ -1,0 +1,71 @@
+# Repository tooling: the Keycloak realm validator, the workflow policy check and every Node test suite of the repository.
+# Needs no secret and deploys nothing (D-14).
+# Local equivalent:
+#   node deploy/scripts/validate-realm.mjs && node .github/scripts/workflow-policy.mjs && \
+#     node --test "deploy/scripts/*.test.mjs" ".github/scripts/*.test.mjs" \
+#       docs/receipt-discovery/tools/receipt-intake.test.mjs web/scripts/dependency-review.test.mjs
+# The quoted glob form is required: the directory form of node --test fails on Node 22 (docs/CI.md).
+# This job installs only Node, so it runs no test that spawns Maven: receipt-intake.e2e.test.mjs and results-docs.test.mjs
+# (both run ./mvnw) are left to local runs, see docs/receipt-discovery/README.md.
+name: tooling
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - 'deploy/**'
+      - '.github/**'
+      - 'docs/receipt-discovery/**'
+      - 'web/scripts/**'
+      - 'web/package.json'
+      - 'web/package-lock.json'
+      - 'backend/pom.xml'
+      - 'backend/.mvn/**'
+  pull_request:
+    paths:
+      - 'deploy/**'
+      - '.github/**'
+      - 'docs/receipt-discovery/**'
+      - 'web/scripts/**'
+      - 'web/package.json'
+      - 'web/package-lock.json'
+      - 'backend/pom.xml'
+      - 'backend/.mvn/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tooling-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  node-tests:
+    name: realm validator, workflow policy, Node test suites
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node (version from web/.nvmrc)
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: web/.nvmrc
+
+      - name: Validate the Keycloak realm file
+        run: node deploy/scripts/validate-realm.mjs
+
+      - name: Workflow policy check
+        run: node .github/scripts/workflow-policy.mjs
+
+      - name: Node test suites
+        run: >-
+          node --test
+          "deploy/scripts/*.test.mjs"
+          ".github/scripts/*.test.mjs"
+          docs/receipt-discovery/tools/receipt-intake.test.mjs
+          web/scripts/dependency-review.test.mjs

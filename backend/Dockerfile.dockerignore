@@ -1,0 +1,24 @@
+# Read by BuildKit for `docker build -f backend/Dockerfile .` (repository root as context).
+# Allow-list: only what the backend build needs, nothing else leaves the machine.
+*
+!backend/pom.xml
+!backend/mvnw
+!backend/.mvn
+!backend/src
+!contract
+
+# Exclusions win over the allow-list (last match applies).
+**/target
+**/.git
+**/.idea
+**/*.iml
+**/.vscode
+**/.env
+**/.env.*
+**/*.pem
+**/*.key
+**/*.p8
+**/*.jks
+**/*.keystore
+**/google-services.json
+**/GoogleService-Info.plist

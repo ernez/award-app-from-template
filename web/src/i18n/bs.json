@@ -1,0 +1,45 @@
+{
+  "common": {
+    "loading": "Učitavanje...",
+    "retry": "Pokušaj ponovo",
+    "signOut": "Odjava"
+  },
+  "signIn": {
+    "title": "Prijava",
+    "intro": "Prijavite se u My Award konzolu.",
+    "submit": "Prijava",
+    "google": "Prijava putem Googlea",
+    "error": "Prijava nije završena. Pokušajte ponovo."
+  },
+  "profile": {
+    "title": "Vaš profil",
+    "name": "Ime",
+    "email": "E-pošta",
+    "roles": "Uloga",
+    "unknownRole": "Nepoznata uloga"
+  },
+  "roles": {
+    "admin": "Administrator",
+    "company": "Kompanija",
+    "shopper": "Prodavač",
+    "customer": "Kupac"
+  },
+  "error": {
+    "unauthorized": "Vaša sesija je istekla. Prijavite se ponovo.",
+    "forbidden": "Vaš račun nema dozvolu za pregled ovih podataka.",
+    "server": "Usluga je imala problem. Pokušajte ponovo za nekoliko trenutaka.",
+    "network": "Usluga nije dostupna. Provjerite vezu i pokušajte ponovo.",
+    "contract": "Usluga je poslala odgovor koji ova konzola ne razumije. Pokušajte kasnije.",
+    "unknown": "Nešto je pošlo po zlu. Pokušajte ponovo."
+  },
+  "notAvailable": {
+    "title": "Nije dostupno",
+    "body": "Ova konzola je namijenjena računima administratora i kompanija. Vaš račun nije među njima.",
+    "signedInAs": "Prijavljeni ste kao {{name}}"
+  },
+  "language": {
+    "label": "Jezik",
+    "en": "English",
+    "bs": "Bosanski"
+  }
+}

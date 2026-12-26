@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "pilot": {
+    "company": "unassigned (user-supplied substitute samples, no pilot company)",
+    "jurisdiction": "other"
+  },
+  "receipts": [
+    {
+      "id": "rcpt-001",
+      "vendor": "unknown (POS software printed: SPIN Tuzla)",
+      "receiptType": "sale",
+      "decoded": true,
+      "file": "rcpt-001.json",
+      "failureReason": null,
+      "structured": true,
+      "hasTotal": true,
+      "hasUniqueId": true
+    },
+    {
+      "id": "rcpt-002",
+      "vendor": "unknown (POS software printed: SPIN Tuzla)",
+      "receiptType": "sale",
+      "decoded": true,
+      "file": "rcpt-002.json",
+      "failureReason": null,
+      "structured": true,
+      "hasTotal": true,
+      "hasUniqueId": true
+    },
+    {
+      "id": "rcpt-003",
+      "vendor": "unknown (TaxCore test environment)",
+      "receiptType": "sale",
+      "decoded": true,
+      "file": "rcpt-003.json",
+      "failureReason": null,
+      "structured": false,
+      "hasTotal": false,
+      "hasUniqueId": false
+    }
+  ]
+}

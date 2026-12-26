@@ -1,0 +1,91 @@
+# Rendered at container start by the nginx image's envsubst step (only BACKEND_URL, KEYCLOAK_URL,
+# KEYCLOAK_PUBLIC_URL and NGINX_RESOLVER are substituted; see NGINX_ENVSUBST_FILTER in web/Dockerfile).
+#   BACKEND_URL          internal origin of the backend, no path, for example http://backend:8081
+#   KEYCLOAK_URL         internal origin of Keycloak for the same-origin /realms/ and /resources/ mode, no path
+#   KEYCLOAK_PUBLIC_URL  origin the browser contacts for sign-in (CSP connect-src), for example http://localhost:8080
+#   NGINX_RESOLVER       DNS server(s) used to resolve the targets above; set by docker-entrypoint.d/16-resolver.envsh
+#                        (the container's /etc/resolv.conf name servers unless the variable is set explicitly)
+# No host name and no secret lives in this file.
+
+# Hide the nginx version in the Server header and in error pages.
+server_tokens off;
+
+# Resolve the proxy targets at request time, so nginx starts even when the backend is not up yet. A variable in
+# proxy_pass makes nginx use this resolver; the address comes from the environment (NGINX_RESOLVER), never from this file.
+resolver ${NGINX_RESOLVER} valid=10s ipv6=off;
+
+server {
+    listen 8080;
+    server_name _;
+
+    root /usr/share/nginx/html;
+    index index.html;
+
+    # Security headers on every response, error pages included ("always"). They are declared only here: an add_header
+    # in a location would replace this inherited set, so the locations below use `expires` for caching instead.
+    add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' ${KEYCLOAK_PUBLIC_URL}; form-action 'self'; frame-ancestors 'none'; base-uri 'self'; object-src 'none'" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+
+    # Liveness for orchestrators; answered by nginx itself, not the backend.
+    location = /healthz {
+        default_type text/plain;
+        access_log off;
+        return 200 'ok';
+    }
+
+    # Same-origin API: the browser sees one origin, so no CORS is configured anywhere. The backend decides
+    # authentication, including the 401 for a missing or malformed token.
+    location /api/ {
+        set $backend "${BACKEND_URL}";
+        proxy_pass $backend;
+        proxy_http_version 1.1;
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Forwarded-Host $http_host;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_hide_header X-Content-Type-Options;
+        proxy_connect_timeout 5s;
+        proxy_send_timeout 30s;
+        proxy_read_timeout 30s;
+    }
+
+    # Optional same-origin identity provider for deployments that expose Keycloak under this origin. The local flow
+    # uses the Keycloak host as the authority directly and does not need these two locations.
+    location /realms/ {
+        set $keycloak "${KEYCLOAK_URL}";
+        proxy_pass $keycloak;
+        proxy_http_version 1.1;
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Forwarded-Host $http_host;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_hide_header X-Content-Type-Options;
+        proxy_connect_timeout 5s;
+        proxy_read_timeout 30s;
+    }
+
+    location /resources/ {
+        set $keycloak_resources "${KEYCLOAK_URL}";
+        proxy_pass $keycloak_resources;
+        proxy_http_version 1.1;
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Forwarded-Host $http_host;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_hide_header X-Content-Type-Options;
+        proxy_connect_timeout 5s;
+        proxy_read_timeout 30s;
+    }
+
+    # Hashed build output never changes under the same name.
+    location /assets/ {
+        try_files $uri =404;
+        expires 1y;
+    }
+
+    # The SPA shell: every other path falls back to index.html (client-side routing); never cached.
+    location / {
+        try_files $uri /index.html;
+        expires -1;
+    }
+}

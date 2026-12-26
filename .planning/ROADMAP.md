@@ -36,43 +36,43 @@ Decimal phases appear between their surrounding integers in numeric order.
 **Requirements**: FND-01, AUTH-01, RCPT-08
 **Success Criteria** (what must be TRUE):
   1. Admin and Company users sign in to the web app, and Shopper and Customer users sign in on the mobile sign-in screen, with email/password or Google; each sees their own name and role, and a user calling an endpoint meant for another role is refused.
-  2. The backend generates `contract/openapi.json`, the web and Kotlin clients are generated from it, and CI builds and tests the backend, web, Android and shared code and runs the iOS build on a macOS runner; a contract change that breaks a client fails CI. All configuration comes from environment variables and no secret is committed.
+  2. `contract/openapi.json` is hand-written (spec-first), the backend generates its Spring interfaces and DTOs from it, the web and Kotlin clients are generated from it, and CI builds and tests the backend, web, Android and shared code and runs the iOS build on a macOS runner; a contract change that breaks a client fails CI. All configuration comes from environment variables and no secret is committed.
   3. 30 to 50 real receipts from the pilot company are collected with their decoded QR payloads and fiscal device vendor and committed as parser test fixtures, and the mobile scanner reads them from paper on a physical Android device.
   4. The pilot receipt format is documented from the samples and a go/no-go decision is recorded: if the Federation receipts carry no parseable QR, the pilot location or company changes (for example to Republika Srpska) before Phase 3 is planned.
-**Plans**: 16 plans
+**Plans**: 16/16 plans executed
 
 Plans:
 **Wave 1**
-- [ ] 01-01-PLAN.md — Backend core: hand-written contract/openapi.json to generated MeApi to GET /api/me to PostgreSQL, role matrix, Modulith spike, 80% gate (wave 1)
-- [ ] 01-02-PLAN.md — Project coordinates, Keycloak realm and local Compose identity stack, realm validation, repo hygiene (wave 1)
-- [ ] 01-03-PLAN.md — Receipt discovery kit and the human prerequisites (pilot receipts, Google OAuth client) (wave 1)
-- [ ] 01-04-PLAN.md — Web dependency set, lockfile and the blocking human dependency review (wave 1)
+- [x] 01-01-PLAN.md — Backend core: hand-written contract/openapi.json to generated MeApi to GET /api/me to PostgreSQL, role matrix, Modulith spike, 80% gate (wave 1)
+- [x] 01-02-PLAN.md — Project coordinates, Keycloak realm and local Compose identity stack, realm validation, repo hygiene (wave 1)
+- [x] 01-03-PLAN.md — Receipt discovery kit and the human prerequisites (pilot receipts, Google OAuth client) (wave 1)
+- [x] 01-04-PLAN.md — Web dependency set, lockfile and the blocking human dependency review (wave 1)
 
 **Wave 2** *(blocked on Wave 1 completion)*
-- [ ] 01-05-PLAN.md — IdentityAdmin port, Keycloak admin client, role-agnostic bootstrap, real-Keycloak token tests (wave 2)
-- [ ] 01-07-PLAN.md — Web app: generated client, OIDC sign-in, profile, role guard, i18n, 70% gate, Playwright (wave 2)
-- [ ] 01-08-PLAN.md — Receipt fixture validator, corpus statistics and the opt-in go/no-go gate (wave 2)
+- [x] 01-05-PLAN.md — IdentityAdmin port, Keycloak admin client, role-agnostic bootstrap, real-Keycloak token tests (wave 2)
+- [x] 01-07-PLAN.md — Web app: generated client, OIDC sign-in, profile, role guard, i18n, 70% gate, Playwright (wave 2)
+- [x] 01-08-PLAN.md — Receipt fixture validator, corpus statistics and the opt-in go/no-go gate (wave 2)
 
 **Wave 3** *(blocked on Wave 2 completion)*
-- [ ] 01-06-PLAN.md — Mobile shared core: Gradle build, generated Kotlin client, role gate, interfaces, 70% gate (wave 3)
-- [ ] 01-13-PLAN.md — Backend and web container images, Compose app profile, secret scan, local-run docs (wave 3)
+- [x] 01-06-PLAN.md — Mobile shared core: Gradle build, generated Kotlin client, role gate, interfaces, 70% gate (wave 3)
+- [x] 01-13-PLAN.md — Backend and web container images, Compose app profile, secret scan, local-run docs (wave 3)
 
 **Wave 4** *(blocked on Wave 3 completion)*
-- [ ] 01-09-PLAN.md — Mobile auth session: kmp-oidc spike, session view model, secure token stores (wave 4)
+- [x] 01-09-PLAN.md — Mobile auth session: kmp-oidc spike, session view model, secure token stores (wave 4)
 
 **Wave 5** *(blocked on Wave 4 completion)*
-- [ ] 01-15-PLAN.md — Mobile shared UI: app identities, theme, sign-in, profile and refusal screens, Bosnian strings (wave 5)
+- [x] 01-15-PLAN.md — Mobile shared UI: app identities, theme, sign-in, profile and refusal screens, Bosnian strings (wave 5)
 
 **Wave 6** *(blocked on Wave 5 completion)*
-- [ ] 01-10-PLAN.md — Shopper app and the KScan scanner spike with a throwaway scanner test screen (wave 6)
+- [x] 01-10-PLAN.md — Shopper app and the KScan scanner spike with a throwaway scanner test screen (wave 6)
 
 **Wave 7** *(blocked on Wave 6 completion)*
-- [ ] 01-11-PLAN.md — Customer app on the shared module (wave 7)
-- [ ] 01-14-PLAN.md — Receipt intake tooling and the human collection of 30 to 50 receipts (wave 7)
+- [x] 01-11-PLAN.md — Customer app on the shared module (wave 7)
+- [x] 01-14-PLAN.md — Receipt intake tooling and the human collection of 30 to 50 receipts (wave 7)
 
 **Wave 8** *(blocked on Wave 7 completion)*
-- [ ] 01-12-PLAN.md — GitHub Actions workflows, contract-drift gate with drill, iOS Gradle job on macOS (wave 8)
-- [ ] 01-16-PLAN.md — Receipt corpus, format description, go/no-go computation and the recorded decision (wave 8)
+- [x] 01-12-PLAN.md — GitHub Actions workflows, contract-drift gate with drill, iOS Gradle job on macOS (wave 8)
+- [x] 01-16-PLAN.md — Receipt corpus, format description, go/no-go computation and the recorded decision (wave 8)
 
 **UI hint**: yes
 **Notes**: Fill in the CLAUDE.md project coordinates (product name, realm, CI system, deployment targets) during this phase. Verify early that Spring Modulith works on Spring Boot 4.2 and that the Kotlin generator accepts the OpenAPI 3.1 contract. Decide one role-gated mobile app versus two.
@@ -157,7 +157,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Foundations, Sign-in and Receipt Discovery | 0/TBD | Not started | - |
+| 1. Foundations, Sign-in and Receipt Discovery | 16/16 | In Progress | - |
 | 2. Company Onboarding and Tenancy | 0/TBD | Not started | - |
 | 3. Earn Points from a Real Receipt | 0/TBD | Not started | - |
 | 4. Fraud Guardrails and Review Queues | 0/TBD | Not started | - |

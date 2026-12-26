@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- App names (one per app; app_name is the fallback for a role without a mobile app). -->
+    <string name="app_name">My Award</string>
+    <string name="app_name_customer">My Award Kupac</string>
+    <string name="app_name_shopper">My Award Prodavač</string>
+
+    <!-- Sign-in screen. Credentials are typed only in the system browser, never in the app. -->
+    <string name="signin_heading">Prijava</string>
+    <string name="signin_purpose">Prijavljujete se na sigurnoj stranici u pregledniku. Ova aplikacija nikada ne vidi vašu lozinku.</string>
+    <string name="signin_button">Prijavite se</string>
+    <string name="signin_busy">Prijava u toku</string>
+
+    <!-- Profile screen. -->
+    <string name="profile_heading">Vaš profil</string>
+    <string name="profile_name_label">Ime</string>
+    <string name="profile_email_label">E-pošta</string>
+    <string name="profile_roles_label">Uloga</string>
+    <string name="profile_signout">Odjavite se</string>
+
+    <!-- Refused screen: the account signed in but holds a role this app does not accept. -->
+    <string name="refused_heading">Ovaj račun ne može koristiti ovu aplikaciju</string>
+    <string name="refused_message">Ova aplikacija je namijenjena %1$s.</string>
+    <string name="refused_roles_label">Uloga vašeg računa</string>
+    <string name="refused_try_another">Koristite drugi račun</string>
+
+    <!-- Failure screen. -->
+    <string name="failure_heading">Nešto je pošlo naopako</string>
+    <string name="failure_retry">Pokušajte ponovo</string>
+
+    <!-- Role labels. -->
+    <string name="role_admin">Administrator</string>
+    <string name="role_company">Kompanija</string>
+    <string name="role_shopper">Prodavač</string>
+    <string name="role_customer">Kupac</string>
+
+    <!-- Audiences in the dative case: only used in "This app is for %1$s". -->
+    <string name="audience_administrators">administratorima</string>
+    <string name="audience_companies">kompanijama</string>
+    <string name="audience_shoppers">prodavačima</string>
+    <string name="audience_customers">kupcima</string>
+
+    <!-- Failure messages, chosen only from the stable failure code. -->
+    <string name="failed_network">Server nije dostupan. Provjerite vezu i pokušajte ponovo.</string>
+    <string name="failed_unauthorized">Vaša sesija više nije važeća. Prijavite se ponovo.</string>
+    <string name="failed_forbidden">Ovaj račun nema dozvolu za korištenje ove aplikacije.</string>
+    <string name="failed_malformed">Server je poslao odgovor koji aplikacija ne razumije. Pokušajte ponovo kasnije.</string>
+    <string name="failed_unknown">Nešto je pošlo naopako. Pokušajte ponovo.</string>
+</resources>

@@ -1,0 +1,32 @@
+# Pin updates arrive as reviewable pull requests (plan 01-12, threat T-01-47). Only two ecosystems on purpose:
+#   github-actions  every action is pinned to a commit SHA with a version comment; Dependabot updates both.
+#   docker          the base images of backend/Dockerfile and web/Dockerfile are pinned as tag@digest.
+# npm and Maven dependency review stays a deliberate human step (plan 01-04, docs/dependency-review/).
+# A pull request that changes a workflow must still pass .github/scripts/workflow-policy.mjs (see docs/CI.md).
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 3
+    groups:
+      github-actions:
+        patterns:
+          - '*'
+    commit-message:
+      prefix: 'chore(ci)'
+
+  - package-ecosystem: docker
+    directories:
+      - /backend
+      - /web
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 3
+    groups:
+      docker-base-images:
+        patterns:
+          - '*'
+    commit-message:
+      prefix: 'chore(docker)'

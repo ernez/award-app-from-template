@@ -1,0 +1,2 @@
+# The nginx entrypoint sources *.envsh with sh; a CRLF checkout would break them inside the image.
+*.envsh text eol=lf
