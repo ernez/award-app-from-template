@@ -8,6 +8,13 @@
 FROM eclipse-temurin:21.0.13_9-jdk-noble@sha256:bc12ebd88ffa6dda0092940e179365b05aef8d813b867f9df5a1f168c9a44feb AS build
 WORKDIR /build/backend
 
+# The Maven wrapper downloads the .zip only when `unzip` exists and otherwise falls back to the .tar.gz, whose SHA-256
+# differs from the distributionSha256Sum pinned for the .zip in .mvn/wrapper/maven-wrapper.properties: without unzip the
+# checksum check fails ("Failed to validate Maven distribution SHA-256"). unzip keeps the pin valid on every platform.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends unzip \
+    && rm -rf /var/lib/apt/lists/*
+
 # Dependency layer first: only the files that decide the dependency set.
 COPY backend/pom.xml ./
 COPY backend/mvnw ./
