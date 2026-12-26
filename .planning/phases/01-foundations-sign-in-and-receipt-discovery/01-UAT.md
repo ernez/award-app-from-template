@@ -8,17 +8,17 @@ updated: 2026-12-25T00:00:00Z
 
 # Phase 1 acceptance: why the phase is not closed
 
-All 16 plans are executed and committed, and every check that can run on the Windows development machine passes (backend, shared, web, Android debug builds, deploy and CI scripts, web e2e). Phase 1 cannot be closed yet because four of the five checks below are still blocked: they need a physical phone, an external service or real pilot data (test 1, on an emulator, passed on 2026-12-25). None of them is a code defect. Details and evidence are in `01-VERIFICATION.md` (section "Human verification required") and `docs/receipt-discovery/GO-NO-GO.md`.
+All 16 plans are executed and committed, and every check that can run on the Windows development machine passes (backend, shared, web, Android debug builds, deploy and CI scripts, web e2e). Phase 1 cannot be closed yet because three of the five checks below are still blocked: they need an external service or real pilot data (test 1 passed on an emulator on 2026-12-25; test 2 passed on a physical phone on 2026-12-26, with limited evidence). None of them is a code defect. Details and evidence are in `01-VERIFICATION.md` (section "Human verification required") and `docs/receipt-discovery/GO-NO-GO.md`.
 
 Do not mark these passed from a build or a unit test. Each one needs the observation written under "expected".
 
 ## Current Test
 
-number: 2
-name: KScan decodes real receipts from thermal paper (decision D-11)
+number: 3
+name: Google sign-in on web and in both mobile apps
 expected: |
-  See test 2 below.
-awaiting: a physical Android phone with a camera and real receipts
+  See test 3 below.
+awaiting: the developer's own Google OAuth client in deploy/.env
 
 ## Tests
 
@@ -30,9 +30,9 @@ notes: The refusal screen wording differs from the checklist text ("not availabl
 
 ### 2. KScan decodes real receipts from thermal paper (decision D-11)
 expected: In the Shopper app's scanner test screen on a physical Android phone, scan each real receipt from paper (varied light, creased paper) and record the result per receipt. If KScan fails reliably, build the CameraX plus ML Kit fallback behind the `QrScanner` interface. (Roadmap success criterion 3, second half.)
-result: blocked
-blocked_by: physical-device
-reason: Needs a physical phone with a camera and real thermal-paper receipts; an emulator cannot judge thermal paper, so test 1 does not cover it. The three fixtures were decoded offline with zxing-cpp from photos, not by KScan on a device.
+result: pass
+evidence: Run 2026-12-26 by Claude together with the developer, TCL 6165H, Android 12 (API 31), Shopper debug app, KScan 0.10.0, Scanner test screen, three real thermal-paper FBiH receipts from three different fiscal devices, normal room light. All three decoded as QR_CODE with the expected four-field FBiH text and no buyer data. Receipt 3 needed three attempts (two failed, the third decoded); its decoded payload equals, character for character, the payload that an offline decoder (zxing-cpp 3.2.2) read from a close photo of the same receipt and matches the printed device id, receipt number, date and total. The attempt counts of receipts 1 and 2 were not recorded. The Shopper app is signed in as a throwaway bootstrap shopper; screenshots and the photo stay outside the repository (not committed).
+notes: LIMITED EVIDENCE: 3 receipts, all FBiH, all in normal light. Not tested: a faded or creased receipt, dim light, a tilted code, a Republika Srpska TaxCore receipt (none at hand). Receipt 3 has a small QR on a wide receipt and was the hard case: nothing decoded with the whole receipt in view, and the first two close attempts also failed; the QR was about 15 percent of the preview width when it finally decoded, so size alone does not explain it (hold time and focus probably matter). This does not trigger the CameraX plus ML Kit fallback, but it is a warning: the real scanner screen in Phase 3 should show scan guidance. Do not read this as a statement about thermal paper in general; see Deferred Follow-Ups.
 
 ### 3. Google sign-in on web and in both mobile apps
 expected: With `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` set in the developer's own `deploy/.env`, Keycloak restarted and `MYAWARD_BOOTSTRAP_ENABLED=true` set, pressing Google on the web app and in both mobile apps creates a Google customer account and signs it in. Also check the same-email linking case. (Roadmap success criterion 1; requirement AUTH-01.)
@@ -55,11 +55,11 @@ reason: Pilot-company access has not been arranged. The corpus has 3 receipts (2
 ## Summary
 
 total: 5
-passed: 1
+passed: 2
 issues: 0
 pending: 0
 skipped: 0
-blocked: 4
+blocked: 3
 
 ## Gaps
 
@@ -67,6 +67,8 @@ None recorded. The blocked items are missing evidence, not known defects.
 
 ## Deferred Follow-Ups
 
+- KScan on thermal paper (test 2) was proven on 3 FBiH receipts in normal light only. Still to test when receipts are available: faded and creased paper, dim light, tilted codes, and Republika Srpska TaxCore receipts. Repeat with at least 5 to 10 receipts before the pilot.
+- Phase 3 scanner screen should guide the shopper (distance, hold still) because small QR codes on wide receipts needed three attempts.
 - iOS projects (`iosApp-customer`, `iosApp-shopper`): not authored in Phase 1 by the user's decision on 2026-12-13. The iOS Gradle job in CI is the only iOS check until they exist.
 - Review items IN-01 (production realm check cannot reject a literal fake Google client id) and IN-02 (policy for seller and device identifiers in fixtures) from `01-REVIEW.md`.
 - `verifyEmail` is still false in the local realm (no SMTP locally); the `--production` validator profile fails until it is on. See `docs/KEYCLOAK-HARDENING.md`.
