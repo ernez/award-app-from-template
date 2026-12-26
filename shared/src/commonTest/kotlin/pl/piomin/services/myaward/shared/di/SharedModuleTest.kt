@@ -162,7 +162,7 @@ class SharedModuleTest {
     }
 
     @Test
-    fun `a refresh that failed only on the network keeps the session, the tokens and the hook uncalled`() = runTest {
+    fun `a refresh that failed only on the network keeps the session and the tokens and leaves the hook uncalled`() = runTest {
         val r = signedIn(AuthOutcome.Failed("network"))
 
         val result = r.koin.get<MeRepository>().me()

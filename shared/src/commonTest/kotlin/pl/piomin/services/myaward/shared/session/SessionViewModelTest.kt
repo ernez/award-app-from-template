@@ -415,7 +415,7 @@ class SessionViewModelTest {
     }
 
     @Test
-    fun `signedOut leaves SignedOut, SigningIn, Failed and Refused exactly as they were`() = runTest {
+    fun `signedOut leaves SignedOut and SigningIn and Failed and Refused exactly as they were`() = runTest {
         val idle = rig()
         assertEquals(SessionState.SignedOut, settled(idle) { signedOut() })
 
